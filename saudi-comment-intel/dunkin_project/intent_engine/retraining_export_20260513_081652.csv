@@ -1,0 +1,9 @@
+# Active-learning export from intent_engine v2.2 predictions.db
+# Generated: 2026-05-13T08:16:52+00:00
+# Source query: v_latest_review JOIN predictions
+# Text column: masked_text (PII-masked)
+# Row count: 2
+# Gold label rule: corrected_label IF reviewer provided one, ELSE predicted_intent
+prediction_id,predicted_at,text,predicted_intent,gold_label,confidence,human_status,reviewer,reviewed_at
+488,2026-05-13T07:30:17+00:00,خياليه مو طبيعيه نشكككر الموظفه الأسطورية بنت السعوديه 🙏🙏👍,Complaint,Complaint,0.25,VERIFIED,operator,2026-05-13T07:31:15+00:00
+485,2026-05-13T07:30:17+00:00,بطلبها وانا مصريه عادي علشان بحب السعوديات شطوره تستاهل الحلوه ♥️♥️,Complaint,Complaint,0.25,VERIFIED,operator,2026-05-13T08:14:38+00:00

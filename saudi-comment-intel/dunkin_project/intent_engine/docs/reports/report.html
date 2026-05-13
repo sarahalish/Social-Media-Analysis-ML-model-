@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dunkin' KSA — Synthetic TikTok Data Generator · Implementation Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500;600&family=Reem+Kufi:wght@500;700&family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:        #0F0B07;
+    --bg-card:   #1A130D;
+    --bg-soft:   #221912;
+    --border:    #2E2520;
+    --border-2:  #3A2F26;
+    --text:      #F5EFE5;
+    --text-soft: #C9BBAA;
+    --text-mute: #8B7B6A;
+    --pink:      #E11383;
+    --pink-soft: #FF4DA6;
+    --orange:    #FF6E1B;
+    --cream:     #FFD9B4;
+    --green:     #6BC07B;
+    --red:       #E55454;
+    --yellow:    #F4C24A;
+
+    --font-en-display: "Fraunces", Georgia, serif;
+    --font-en-body:    "DM Sans", system-ui, sans-serif;
+    --font-ar-display: "Reem Kufi", "Cairo", sans-serif;
+    --font-ar-body:    "Cairo", sans-serif;
+    --font-mono:       "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-en-body);
+    font-size: 16px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% 0%, rgba(225,19,131,0.12), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 100%, rgba(255,110,27,0.10), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  /* grain overlay */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.04 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+    pointer-events:none;
+    z-index:1;
+    mix-blend-mode: overlay;
+  }
+
+  .wrap{
+    position: relative;
+    z-index: 2;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 48px 32px 96px;
+  }
+
+  /* =====  TOPBAR  ===== */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 56px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-soft);
+    letter-spacing: 0.05em;
+  }
+  .brand-dot{
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 12px var(--pink);
+  }
+  .meta{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-mute);
+    text-align: right;
+  }
+  .meta span + span{margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--border-2);}
+
+  /* =====  HERO  ===== */
+  .hero{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    align-items: end;
+    margin-bottom: 32px;
+    position: relative;
+  }
+  .hero::after{
+    content:"";
+    position:absolute; left:50%; top:0; bottom:0;
+    width: 1px; background: var(--border);
+    transform: translateX(-50%);
+  }
+  .hero-en h1{
+    font-family: var(--font-en-display);
+    font-weight: 300;
+    font-size: clamp(40px, 5.2vw, 72px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+  .hero-en h1 em{
+    font-style: italic;
+    font-weight: 800;
+    color: var(--pink);
+    font-variation-settings: "opsz" 144;
+  }
+  .hero-en .lead{
+    font-size: 17px;
+    color: var(--text-soft);
+    max-width: 40ch;
+  }
+  .hero-ar{
+    direction: rtl;
+    text-align: right;
+    font-family: var(--font-ar-body);
+  }
+  .hero-ar h1{
+    font-family: var(--font-ar-display);
+    font-weight: 700;
+    font-size: clamp(34px, 4.8vw, 60px);
+    line-height: 1.15;
+    margin-bottom: 24px;
+  }
+  .hero-ar h1 em{
+    font-style: normal;
+    color: var(--orange);
+  }
+  .hero-ar .lead{
+    font-size: 17px;
+    color: var(--text-soft);
+    max-width: 40ch;
+    margin-right: 0;
+  }
+
+  /* =====  TAGS  ===== */
+  .tags{
+    display:flex; flex-wrap: wrap; gap: 8px;
+    margin: 48px 0;
+  }
+  .tag{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 6px 12px;
+    border: 1px solid var(--border-2);
+    border-radius: 999px;
+    color: var(--text-soft);
+    background: var(--bg-card);
+  }
+  .tag-accent{ border-color: var(--pink); color: var(--pink-soft); }
+
+  /* =====  CHANGELOG BANNER (v2)  ===== */
+  .changelog{
+    background: linear-gradient(90deg, rgba(225,19,131,0.08), rgba(255,110,27,0.04));
+    border: 1px solid rgba(225,19,131,0.25);
+    padding: 20px 24px;
+    margin-bottom: 56px;
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .changelog-badge{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--pink);
+    border: 1px solid var(--pink);
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .changelog p{
+    font-size: 14px;
+    color: var(--text-soft);
+  }
+  .changelog .ar{
+    direction: rtl;
+    font-family: var(--font-ar-body);
+    text-align: right;
+  }
+
+  /* =====  SECTIONS  ===== */
+  section{ margin-bottom: 72px; scroll-margin-top: 24px; }
+  .section-head{
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--orange);
+    letter-spacing: 0.1em;
+  }
+  .section-head h2{
+    font-family: var(--font-en-display);
+    font-weight: 400;
+    font-size: clamp(28px, 3vw, 40px);
+    letter-spacing: -0.01em;
+    flex: 1;
+  }
+  .section-head h2 .ar{
+    font-family: var(--font-ar-display);
+    color: var(--text-mute);
+    font-size: 0.7em;
+    margin-left: 16px;
+  }
+
+  /* =====  BILINGUAL TWO-COL  ===== */
+  .bicol{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .col-en p, .col-ar p{ margin-bottom: 1em; color: var(--text-soft); }
+  .col-en p:last-child, .col-ar p:last-child{ margin-bottom: 0; }
+  .col-ar{
+    direction: rtl;
+    text-align: right;
+    font-family: var(--font-ar-body);
+    font-size: 16px;
+  }
+  .col-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-mute);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .col-label::before{
+    content:""; width: 20px; height: 1px; background: var(--orange);
+  }
+  .col-ar .col-label::before{ background: var(--pink); }
+
+  ul.feature-list{ list-style: none; }
+  ul.feature-list li{
+    padding: 10px 0 10px 24px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    color: var(--text-soft);
+  }
+  ul.feature-list li::before{
+    content: "→";
+    position: absolute; left: 0; top: 10px;
+    color: var(--pink);
+    font-family: var(--font-mono);
+  }
+  .col-ar ul.feature-list li{
+    padding: 10px 24px 10px 0;
+  }
+  .col-ar ul.feature-list li::before{
+    content: "←";
+    left: auto; right: 0;
+    color: var(--orange);
+  }
+
+  code{
+    font-family: var(--font-mono);
+    color: var(--cream);
+    font-size: 0.9em;
+  }
+
+  /* =====  STATS  ===== */
+  .stat-grid{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::after{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--pink), var(--orange));
+    opacity: 0.6;
+  }
+  .stat-label{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-mute);
+    margin-bottom: 12px;
+  }
+  .stat-value{
+    font-family: var(--font-en-display);
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .stat-sub{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-soft);
+    margin-top: 8px;
+  }
+
+  /* =====  WORKFLOW DIAGRAM  ===== */
+  .workflow{
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 32px 0;
+    align-items: stretch;
+  }
+  .wf-step{
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 20px 16px;
+    position: relative;
+    text-align: center;
+  }
+  .wf-step.active{
+    border-color: var(--pink);
+    background: linear-gradient(180deg, rgba(225,19,131,0.08), var(--bg-card));
+  }
+  .wf-step.future{
+    opacity: 0.6;
+    border-style: dashed;
+  }
+  .wf-num{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--orange);
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .wf-title{
+    font-family: var(--font-en-display);
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .wf-ar{
+    font-family: var(--font-ar-body);
+    direction: rtl;
+    font-size: 12px;
+    color: var(--text-mute);
+    margin-bottom: 8px;
+  }
+  .wf-note{
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.05em;
+  }
+
+  /* =====  DISTRIBUTION BARS  ===== */
+  .dist-row{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 24px;
+  }
+  .dist-block{
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 24px;
+  }
+  .dist-title{
+    font-family: var(--font-en-display);
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .dist-title-ar{
+    font-family: var(--font-ar-display);
+    font-size: 14px;
+    color: var(--text-mute);
+    margin-bottom: 20px;
+  }
+  .dist-item{ margin-bottom: 14px; }
+  .dist-item:last-child{ margin-bottom: 0; }
+  .dist-item-head{
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .dist-label{ color: var(--text-soft); }
+  .dist-num{ color: var(--text-mute); }
+  .dist-bar{
+    height: 6px;
+    background: var(--bg-soft);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .dist-fill{
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--orange));
+    border-radius: 3px;
+  }
+
+  /* =====  SCHEMA TABLE  ===== */
+  .schema-table{
+    width:100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .schema-table th, .schema-table td{
+    padding: 14px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .schema-table th{
+    background: var(--bg-soft);
+    color: var(--orange);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .schema-table td.col-name{ color: var(--pink-soft); }
+  .schema-table tr:last-child td{ border-bottom: none; }
+  .schema-table td.example{
+    color: var(--text-soft);
+    direction: ltr;
+    font-size: 12px;
+    word-break: break-all;
+  }
+  .schema-table td.example.rtl{ direction: rtl; }
+
+  /* =====  CODE BLOCKS  ===== */
+  .code{
+    background: #0A0705;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--pink);
+    padding: 24px 28px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-soft);
+    overflow-x: auto;
+    margin-bottom: 16px;
+    white-space: pre;
+  }
+  .code .kw{ color: var(--pink-soft); }
+  .code .str{ color: var(--cream); }
+  .code .num{ color: var(--orange); }
+  .code .com{ color: var(--text-mute); font-style: italic; }
+  .code .fn{ color: var(--yellow); }
+  .code .ar-comment{ font-family: var(--font-ar-body); direction: rtl; display: inline-block; }
+
+  .code-caption{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  /* =====  SAMPLE CARDS  ===== */
+  .samples{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .sample-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+  .sample-head{
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sample-user{
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar{
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--orange));
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-en-display);
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .sample-handle{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+  .sample-name{
+    font-family: var(--font-ar-body);
+    font-size: 13px;
+    color: var(--text-mute);
+  }
+  .sample-stats{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-mute);
+    text-align: right;
+  }
+  .sample-text{
+    direction: rtl;
+    text-align: right;
+    font-family: var(--font-ar-body);
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .sample-meta-bot{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-mute);
+    display: flex; justify-content: space-between;
+  }
+  .heart{ color: var(--pink); }
+
+  /* =====  CALLOUTS  ===== */
+  .callout{
+    background: rgba(244,194,74,0.06);
+    border: 1px solid rgba(244,194,74,0.3);
+    border-left: 3px solid var(--yellow);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .callout.info{
+    background: rgba(107,192,123,0.06);
+    border-color: rgba(107,192,123,0.3);
+    border-left-color: var(--green);
+  }
+  .callout-title{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--yellow);
+    margin-bottom: 8px;
+  }
+  .callout.info .callout-title{ color: var(--green); }
+  .callout p{ color: var(--text-soft); font-size: 14px; }
+
+  /* =====  FOOTER  ===== */
+  footer{
+    margin-top: 96px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-mute);
+  }
+
+  /* =====  RESPONSIVE  ===== */
+  @media (max-width: 900px){
+    .hero{ grid-template-columns: 1fr; gap: 32px; }
+    .hero::after{ display: none; }
+    .bicol{ grid-template-columns: 1fr; gap: 32px; }
+    .stat-grid{ grid-template-columns: repeat(2,1fr); }
+    .dist-row{ grid-template-columns: 1fr; }
+    .samples{ grid-template-columns: 1fr; }
+    .workflow{ grid-template-columns: 1fr; }
+    .changelog{ grid-template-columns: 1fr; gap: 12px; }
+    .wrap{ padding: 24px 20px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- =================================================================
+       TOPBAR
+       ================================================================= -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>DUNKIN' KSA · TIKTOK · SYNTHETIC DATA</span>
+    </div>
+    <div class="meta">
+      <span>v2.0</span>
+      <span>SEED 42</span>
+      <span>500 RECORDS</span>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       HERO
+       ================================================================= -->
+  <div class="hero">
+    <div class="hero-en">
+      <h1>Raw TikTok<br><em>comments</em>, not labels.</h1>
+      <p class="lead">A synthetic data generator that produces unlabeled Arabic TikTok comments — exactly the way a scraper would deliver them. Labels are an annotation artifact, generated separately and on demand.</p>
+    </div>
+    <div class="hero-ar" dir="rtl" lang="ar">
+      <h1>تعليقات تيك توك<br><em>خام</em>، بلا تسميات.</h1>
+      <p class="lead">مولّد بيانات اصطناعية يُنتج تعليقات عربية بدون تسميات — بنفس الصيغة التي يُسلّمها أي scraper. التسميات ليست جزءاً من البيانات الخام؛ تأتي لاحقاً في خطوة التوسيم.</p>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       CHANGELOG (v2)
+       ================================================================= -->
+  <div class="changelog">
+    <span class="changelog-badge">v2 · update</span>
+    <p><strong>EN:</strong> Schema now matches a real TikTok scraper output exactly. No <code>sentiment</code> / <code>dialect</code> / <code>topic</code> columns in the raw DataFrame — those only exist for downstream annotation. The generator still tracks them internally for balanced sampling, accessible via <code>generate(with_truth=True)</code>.</p>
+    <p class="ar"><strong>ع:</strong> أصبح الهيكل مطابقاً تماماً لمخرجات scraper حقيقي لتيك توك. لا توجد أعمدة <code>sentiment</code> / <code>dialect</code> / <code>topic</code> في البيانات الخام — هذه التسميات تخص خطوة التوسيم اللاحقة. لا يزال المولّد يحتفظ بها داخلياً لضبط التوزيع، ويمكن استرجاعها عبر <code>generate(with_truth=True)</code>.</p>
+  </div>
+
+  <div class="tags">
+    <span class="tag tag-accent">Python 3.12</span>
+    <span class="tag">pandas</span>
+    <span class="tag">scikit-learn</span>
+    <span class="tag">128 templates</span>
+    <span class="tag">8 output columns</span>
+    <span class="tag">0 labels in output</span>
+    <span class="tag">reproducible · seed-based</span>
+  </div>
+
+  <!-- =================================================================
+       1. WORKFLOW
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>The labeling workflow <span class="ar" dir="rtl">/ سير عمل التوسيم</span></h2>
+    </div>
+
+    <div class="bicol" style="margin-bottom: 32px;">
+      <div class="col-en">
+        <div class="col-label">English</div>
+        <p>In real ML projects you scrape <em>first</em> and label <em>second</em>. The generator respects this: the default output looks like raw scraped data — no sentiment, no dialect, no topic. Labels are produced by a separate annotation stage (humans, weak supervision, or a pretrained model).</p>
+        <p>For synthetic supervised experiments, you can pass <code>with_truth=True</code> to also receive the oracle labels — useful for evaluating your annotation pipeline against ground truth that no real-world scraper would ever have.</p>
+      </div>
+      <div class="col-ar" dir="rtl" lang="ar">
+        <div class="col-label">العربية</div>
+        <p>في مشاريع التعلم الآلي الحقيقية يتم السحب (scraping) <em>أولاً</em> ثم التوسيم <em>ثانياً</em>. المولّد يحترم هذا المنطق: المخرج الافتراضي يبدو كبيانات خام مسحوبة — بلا مشاعر ولا لهجة ولا موضوع. التسميات تأتي من مرحلة توسيم منفصلة (بشر، إشراف ضعيف، أو نموذج مُدرَّب مسبقاً).</p>
+        <p>لتجارب التعلم تحت الإشراف على بيانات اصطناعية، يمكن تمرير <code>with_truth=True</code> للحصول على التسميات المرجعية — مفيد لتقييم منظومة التوسيم مقارنة بـ"حقيقة" لا يمتلكها أي scraper في الواقع.</p>
+      </div>
+    </div>
+
+    <div class="workflow">
+      <div class="wf-step active">
+        <div class="wf-num">01</div>
+        <div class="wf-title">Scrape</div>
+        <div class="wf-ar">السحب</div>
+        <div class="wf-note">raw 8 columns</div>
+      </div>
+      <div class="wf-step">
+        <div class="wf-num">02</div>
+        <div class="wf-title">Annotate</div>
+        <div class="wf-ar">التوسيم</div>
+        <div class="wf-note">+ sentiment column</div>
+      </div>
+      <div class="wf-step">
+        <div class="wf-num">03</div>
+        <div class="wf-title">Train</div>
+        <div class="wf-ar">التدريب</div>
+        <div class="wf-note">TF-IDF + LogReg</div>
+      </div>
+      <div class="wf-step">
+        <div class="wf-num">04</div>
+        <div class="wf-title">Evaluate</div>
+        <div class="wf-ar">التقييم</div>
+        <div class="wf-note">stratified hold-out</div>
+      </div>
+      <div class="wf-step future">
+        <div class="wf-num">05</div>
+        <div class="wf-title">Infer</div>
+        <div class="wf-ar">الاستدلال</div>
+        <div class="wf-note">on new scrapes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       2. DATA SCHEMA
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>Data schema <span class="ar" dir="rtl">/ هيكل البيانات</span></h2>
+    </div>
+
+    <div class="bicol" style="margin-bottom: 24px;">
+      <div class="col-en">
+        <div class="col-label">Output columns</div>
+        <p>The 8 columns below match the format of real scraped TikTok comments exactly — they are the only columns you will see in the default output.</p>
+      </div>
+      <div class="col-ar" dir="rtl" lang="ar">
+        <div class="col-label">أعمدة المخرج</div>
+        <p>الأعمدة الثمانية أدناه تطابق صيغة تعليقات تيك توك المسحوبة فعلياً — وهي الأعمدة الوحيدة التي ستظهر في المخرج الافتراضي.</p>
+      </div>
+    </div>
+
+    <table class="schema-table">
+      <thead>
+        <tr><th>Column</th><th>Type</th><th>Description</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Unique ID</td>
+          <td>str</td>
+          <td>TikTok handle (no @ prefix)</td>
+          <td class="example">mohammed._dana</td>
+        </tr>
+        <tr>
+          <td class="col-name">Name</td>
+          <td>str</td>
+          <td>Display name (Arabic / English / mixed)</td>
+          <td class="example rtl">رَوآن. · Nada Alharbi · ريري 🦋</td>
+        </tr>
+        <tr>
+          <td class="col-name">Date</td>
+          <td>str</td>
+          <td>Timestamp YYYY-MM-DD HH:MM:SS</td>
+          <td class="example">2026-03-23 11:08:04</td>
+        </tr>
+        <tr>
+          <td class="col-name">Likes</td>
+          <td>int</td>
+          <td>Engagement count, heavy-tailed</td>
+          <td class="example">19</td>
+        </tr>
+        <tr>
+          <td class="col-name">Comment</td>
+          <td>str</td>
+          <td>Arabic comment text with emojis / stickers</td>
+          <td class="example rtl">باقي رشه القرفه ♥️</td>
+        </tr>
+        <tr>
+          <td class="col-name">Profile ID</td>
+          <td>int</td>
+          <td>19-digit snowflake-style numeric ID</td>
+          <td class="example">6640727693739599990</td>
+        </tr>
+        <tr>
+          <td class="col-name">Author URL</td>
+          <td>str</td>
+          <td>https://www.tiktok.com/share/user/{profile_id}</td>
+          <td class="example">https://www.tiktok.com/share/user/6640…</td>
+        </tr>
+        <tr>
+          <td class="col-name">Comment URL</td>
+          <td>str</td>
+          <td>Full deep-link to the comment</td>
+          <td class="example">https://www.tiktok.com/@…/video/…?comment_id=…</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- =================================================================
+       3. WHAT WAS IMPLEMENTED
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>What was implemented <span class="ar" dir="rtl">/ ما تم تنفيذه</span></h2>
+    </div>
+
+    <div class="bicol">
+      <div class="col-en">
+        <div class="col-label">Capabilities</div>
+        <ul class="feature-list">
+          <li><strong>128 hand-crafted Arabic templates</strong> covering 4 Saudi dialects (Najdi, Hijazi, Eastern, Southern) plus 30 short general-dialect reactions matching the brevity of real TikTok comments.</li>
+          <li><strong>9 internal topic tags</strong> (donut_freshness, app_errors, staff_behavior, seasonal_drinks, delivery_speed, pricing, coffee_quality, general, inquiry) — used for balanced sampling, never exposed in the output.</li>
+          <li><strong>Realism layer:</strong> sentiment-aware emoji injection (incl. modern TikTok emojis 🩷🧡🥹), Arabic typo substitutions (ة↔ه, أ→ا, ى↔ي), char-repetition (<em>لذيييذ</em>), sticker placeholders <code>[Sticker]</code>.</li>
+          <li><strong>Heavy-tailed Likes:</strong> ~5% viral spikes (1k–80k+), the rest lognormal under 100 — matching real engagement curves.</li>
+          <li><strong>TikTok-authentic IDs &amp; URLs:</strong> handles with dots/underscores, 19-digit snowflake-style Profile IDs, real URL patterns for both author and comment deep-links.</li>
+          <li><strong>Display name variety:</strong> Arabic with diacritics, English transliterations, names with emojis, optional trailing dots — mirroring the uploaded sample.</li>
+          <li><strong>Optional oracle:</strong> <code>generate(with_truth=True)</code> returns a second DataFrame with hidden sentiment/dialect/topic for synthetic experiments.</li>
+          <li><strong>Worked baseline:</strong> TF-IDF (char n-grams 2–5) + LogReg achieving F1 ≈ 0.98 on stratified hold-out — in <code>example_ml_usage.py</code>.</li>
+        </ul>
+      </div>
+      <div class="col-ar" dir="rtl" lang="ar">
+        <div class="col-label">القدرات</div>
+        <ul class="feature-list">
+          <li><strong>١٢٨ قالباً عربياً مصمَّماً يدوياً</strong> تغطي ٤ لهجات سعودية (نجدية، حجازية، شرقية، جنوبية) إضافة إلى ٣٠ تعليقاً قصيراً عاماً بأسلوب تيك توك.</li>
+          <li><strong>٩ تصنيفات موضوعية داخلية</strong> (طزاجة الدونات، أخطاء التطبيق، تعامل الموظفين، المشروبات الموسمية، سرعة التوصيل، الأسعار، جودة القهوة، عام، استفسارات) — لضبط التوزيع داخلياً، ولا تظهر في المخرج.</li>
+          <li><strong>طبقة الواقعية:</strong> إيموجي حسب الشعور (مع رموز حديثة 🩷🧡🥹)، استبدال أخطاء إملائية شائعة (ة↔ه, أ→ا, ى↔ي)، تكرار الحروف (<em>لذيييذ</em>)، علامة <code>[Sticker]</code>.</li>
+          <li><strong>توزيع إعجابات ذو ذيل ثقيل:</strong> حوالي ٥٪ من التعليقات "فيروسية" (١٠٠٠–٨٠٠٠٠+)، والبقية لوغاريتمي تحت ١٠٠ — مطابق لمنحنيات التفاعل الحقيقية.</li>
+          <li><strong>معرّفات وروابط مطابقة لتيك توك:</strong> أسماء بنقاط وشُرَط سفلية، معرّفات حسابات بـ ١٩ رقماً، روابط حقيقية للمستخدم وللتعليق.</li>
+          <li><strong>تنوع في أسماء العرض:</strong> عربي بحركات، انجليزي مُعرَّب، أسماء بإيموجي، نقاط لاحقة اختيارية — مطابق للعينة المرفوعة.</li>
+          <li><strong>تسميات اختيارية:</strong> <code>generate(with_truth=True)</code> يُعيد DataFrame إضافياً يحتوي التسميات للتجارب الاصطناعية.</li>
+          <li><strong>نموذج أساسي جاهز:</strong> TF-IDF (n-grams حرفية ٢–٥) + LogReg يحقّق F1 ≈ ٠٫٩٨ — موجود في <code>example_ml_usage.py</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       4. STATISTICS
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>Dataset statistics <span class="ar" dir="rtl">/ إحصاءات مجموعة البيانات</span></h2>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Records</div>
+        <div class="stat-value">500</div>
+        <div class="stat-sub">default sample size</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Templates</div>
+        <div class="stat-value">128</div>
+        <div class="stat-sub">incl. 30 short reactions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Median likes</div>
+        <div class="stat-value">15</div>
+        <div class="stat-sub">p95 = 277 · max ≈ 80k</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Viral spikes</div>
+        <div class="stat-value">~5%</div>
+        <div class="stat-sub">comments > 1k likes</div>
+      </div>
+    </div>
+
+    <div class="dist-row">
+      <div class="dist-block">
+        <div class="dist-title">Comment length (chars)</div>
+        <div class="dist-title-ar" dir="rtl">طول التعليق (حرف)</div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p25</span><span class="dist-num">22 chars</span></div><div class="dist-bar"><div class="dist-fill" style="width:34%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p50 · median</span><span class="dist-num">41 chars</span></div><div class="dist-bar"><div class="dist-fill" style="width:64%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p75</span><span class="dist-num">49 chars</span></div><div class="dist-bar"><div class="dist-fill" style="width:77%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">max</span><span class="dist-num">64 chars</span></div><div class="dist-bar"><div class="dist-fill" style="width:100%"></div></div></div>
+        <p style="color:var(--text-mute); font-size:12px; margin-top:14px;">Wide spread — from 3-word reactions to longer dialect-specific opinions.</p>
+      </div>
+
+      <div class="dist-block">
+        <div class="dist-title">Likes quantiles</div>
+        <div class="dist-title-ar" dir="rtl">شرائح الإعجابات</div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p50 · median</span><span class="dist-num">15</span></div><div class="dist-bar"><div class="dist-fill" style="width:0.6%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p75</span><span class="dist-num">35</span></div><div class="dist-bar"><div class="dist-fill" style="width:1.4%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p90</span><span class="dist-num">93</span></div><div class="dist-bar"><div class="dist-fill" style="width:3.6%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p95</span><span class="dist-num">277</span></div><div class="dist-bar"><div class="dist-fill" style="width:10.8%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">p99</span><span class="dist-num">2,595</span></div><div class="dist-bar"><div class="dist-fill" style="width:100%"></div></div></div>
+        <p style="color:var(--text-mute); font-size:12px; margin-top:14px;">Heavy-tailed log-normal — most comments quiet, a few viral.</p>
+      </div>
+    </div>
+
+    <div class="dist-row">
+      <div class="dist-block">
+        <div class="dist-title">Internal sentiment mix (oracle)</div>
+        <div class="dist-title-ar" dir="rtl">توزيع المشاعر الداخلي (مرجعي)</div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">positive · إيجابي</span><span class="dist-num">221 · 44.2%</span></div><div class="dist-bar"><div class="dist-fill" style="width:100%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">negative · سلبي</span><span class="dist-num">182 · 36.4%</span></div><div class="dist-bar"><div class="dist-fill" style="width:82.3%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">neutral · حيادي</span><span class="dist-num">97 · 19.4%</span></div><div class="dist-bar"><div class="dist-fill" style="width:43.9%"></div></div></div>
+        <p style="color:var(--text-mute); font-size:12px; margin-top:14px;">Visible only via <code>with_truth=True</code> — never in raw output.</p>
+      </div>
+
+      <div class="dist-block">
+        <div class="dist-title">Internal dialect mix (oracle)</div>
+        <div class="dist-title-ar" dir="rtl">توزيع اللهجات الداخلي (مرجعي)</div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">general (short)</span><span class="dist-num">148 · 29.6%</span></div><div class="dist-bar"><div class="dist-fill" style="width:100%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">southern · جنوبية</span><span class="dist-num">95 · 19.0%</span></div><div class="dist-bar"><div class="dist-fill" style="width:64.2%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">najdi · نجدية</span><span class="dist-num">88 · 17.6%</span></div><div class="dist-bar"><div class="dist-fill" style="width:59.5%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">hijazi · حجازية</span><span class="dist-num">86 · 17.2%</span></div><div class="dist-bar"><div class="dist-fill" style="width:58.1%"></div></div></div>
+        <div class="dist-item"><div class="dist-item-head"><span class="dist-label">eastern · شرقية</span><span class="dist-num">83 · 16.6%</span></div><div class="dist-bar"><div class="dist-fill" style="width:56.1%"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       5. SAMPLE OUTPUTS
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <h2>Sample raw output <span class="ar" dir="rtl">/ نماذج من المخرج الخام</span></h2>
+    </div>
+
+    <p style="color:var(--text-soft); margin-bottom:24px; max-width: 70ch;">
+      The cards below show comments as they appear in the raw DataFrame — no labels, just what a scraper would deliver.
+      <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body); display:block; margin-top:8px;">البطاقات أدناه تعرض التعليقات كما تظهر في DataFrame الخام — بلا تسميات، فقط ما يُسلّمه أي scraper.</span>
+    </p>
+
+    <div class="samples">
+      <div class="sample-card">
+        <div class="sample-head">
+          <div class="sample-user">
+            <div class="avatar">م</div>
+            <div>
+              <div class="sample-handle">@mohammed._dana</div>
+              <div class="sample-name">مياو..</div>
+            </div>
+          </div>
+          <div class="sample-stats">2026-03-23<br/>11:08:04</div>
+        </div>
+        <div class="sample-text" dir="rtl">الدونات حقكم في الدمام يجنن، خاصه الجلازد ♥️</div>
+        <div class="sample-meta-bot"><span><span class="heart">♥</span> 19</span><span>tiktok.com/@mohammed._dana</span></div>
+      </div>
+
+      <div class="sample-card">
+        <div class="sample-head">
+          <div class="sample-user">
+            <div class="avatar">ل</div>
+            <div>
+              <div class="sample-handle">@luluh</div>
+              <div class="sample-name">سارة</div>
+            </div>
+          </div>
+          <div class="sample-stats">2025-11-11<br/>06:57:49</div>
+        </div>
+        <div class="sample-text" dir="rtl">افتتحوا فرع جديد في النماص واخيراً، شكراً</div>
+        <div class="sample-meta-bot"><span><span class="heart">♥</span> 1</span><span>tiktok.com/@luluh</span></div>
+      </div>
+
+      <div class="sample-card">
+        <div class="sample-head">
+          <div class="sample-user">
+            <div class="avatar">g</div>
+            <div>
+              <div class="sample-handle">@ghada8329</div>
+              <div class="sample-name">Khalid H.</div>
+            </div>
+          </div>
+          <div class="sample-stats">2026-04-22<br/>06:32:40</div>
+        </div>
+        <div class="sample-text" dir="rtl">موظفة الكاشير ما ترد سلام، كأنها مجبوره على الشغل 😩</div>
+        <div class="sample-meta-bot"><span><span class="heart">♥</span> 75</span><span>tiktok.com/@ghada8329</span></div>
+      </div>
+
+      <div class="sample-card">
+        <div class="sample-head">
+          <div class="sample-user">
+            <div class="avatar">m</div>
+            <div>
+              <div class="sample-handle">@miimn__122</div>
+              <div class="sample-name">وليد</div>
+            </div>
+          </div>
+          <div class="sample-stats">2025-08-06<br/>17:33:11</div>
+        </div>
+        <div class="sample-text" dir="rtl">قةوتكم تنعش الجو البارد عندنا، شكراً دانكن 🔥🥰🍩</div>
+        <div class="sample-meta-bot"><span><span class="heart">♥</span> 13</span><span>tiktok.com/@miimn__122</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       6. USAGE
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <h2>Usage in ML pipeline <span class="ar" dir="rtl">/ الاستخدام في خط أنابيب التعلم الآلي</span></h2>
+    </div>
+
+    <div class="code-caption">Realistic workflow — scrape → annotate → train · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">سحب ← توسيم ← تدريب</span></div>
+<pre class="code"><span class="kw">from</span> dunkin_data_generator <span class="kw">import</span> DunkinSyntheticDataGenerator
+
+<span class="com"># <span class="ar-comment">١) السحب — بيانات خام بلا تسميات (افتراضي)</span></span>
+gen = DunkinSyntheticDataGenerator(seed=<span class="num">42</span>)
+raw_df = gen.<span class="fn">generate</span>(n_samples=<span class="num">500</span>)
+<span class="com"># <span class="ar-comment">raw_df فيه: Unique ID, Name, Date, Likes, Comment, Profile ID, Author URL, Comment URL</span></span>
+
+<span class="com"># <span class="ar-comment">٢) التوسيم — في الإنتاج: بشر / نموذج مُدرَّب مسبقاً</span></span>
+<span class="com"># <span class="ar-comment">للتجارب الاصطناعية: استخدم المرجع الداخلي</span></span>
+raw_df, truth_df = gen.<span class="fn">generate</span>(<span class="num">500</span>, with_truth=<span class="kw">True</span>)
+labeled = raw_df.<span class="fn">assign</span>(sentiment=truth_df[<span class="str">"sentiment"</span>].values)
+
+<span class="com"># <span class="ar-comment">٣) التدريب</span></span>
+<span class="kw">from</span> sklearn.feature_extraction.text <span class="kw">import</span> TfidfVectorizer
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+
+pipe = <span class="fn">Pipeline</span>([
+    (<span class="str">"tfidf"</span>, <span class="fn">TfidfVectorizer</span>(analyzer=<span class="str">"char_wb"</span>, ngram_range=(<span class="num">2</span>, <span class="num">5</span>))),
+    (<span class="str">"clf"</span>,   <span class="fn">LogisticRegression</span>(max_iter=<span class="num">2000</span>, class_weight=<span class="str">"balanced"</span>)),
+])
+pipe.<span class="fn">fit</span>(labeled[<span class="str">"Comment"</span>], labeled[<span class="str">"sentiment"</span>])
+
+<span class="com"># <span class="ar-comment">٤) الاستدلال على بيانات جديدة مسحوبة بلا تسميات</span></span>
+new_scrape = gen.<span class="fn">generate</span>(n_samples=<span class="num">5</span>)   <span class="com"># raw</span>
+new_scrape[<span class="str">"predicted_sentiment"</span>] = pipe.<span class="fn">predict</span>(new_scrape[<span class="str">"Comment"</span>])
+</pre>
+
+    <div class="code-caption" style="margin-top:24px;">Save to CSV (UTF-8 BOM, Excel-friendly) · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">حفظ بصيغة CSV</span></div>
+<pre class="code">gen.<span class="fn">save_csv</span>(raw_df, <span class="str">"scraped_dunkin_tiktok.csv"</span>)
+<span class="com"># <span class="ar-comment">يحفظ بترميز utf-8-sig حتى يفتح بشكل سليم في Excel</span></span>
+</pre>
+  </section>
+
+  <!-- =================================================================
+       7. CAVEATS
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <h2>Caveats &amp; recommendations <span class="ar" dir="rtl">/ تحفظات وتوصيات</span></h2>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title">✓ Schema matches real scrapers</div>
+      <p><strong>EN:</strong> The 8 output columns and their formats (timestamps, 19-digit IDs, real URL patterns) are designed to drop-in-replace a real TikTok scrape. Your downstream code can treat synthetic and real data identically.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> الأعمدة الثمانية وصيغها (الطوابع الزمنية، معرّفات بـ ١٩ رقماً، أنماط الروابط) صُمّمت لتحلّ مكان مخرجات scraper حقيقي. يمكن لشفرتك معاملة البيانات الاصطناعية والحقيقية بنفس الطريقة.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">⚠ Synthetic ≠ Real</div>
+      <p><strong>EN:</strong> Templated data produces near-perfect baseline scores because lexical signal between sentiment classes is too clean. For production deployment, mix this seed data with at least <em>20–30%</em> human-annotated real comments before reporting metrics. Use synthetic data for cold-start, augmentation, class-balancing, and unit-testing the pipeline — not as your sole training corpus.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> البيانات القائمة على القوالب تُنتج درجات أساسية قريبة من المثالية لأن الإشارة المعجمية بين فئات المشاعر نظيفة جداً. للإنتاج، يُنصح بدمج هذه البيانات مع <em>٢٠–٣٠٪</em> على الأقل من تعليقات حقيقية مُوسَّمة بشرياً قبل الإبلاغ عن المقاييس.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">↻ Increase realism further</div>
+      <p><strong>EN:</strong> Plug an Arabic LLM (JAIS, AraGPT2) into <code>_augment_text</code> to multiply diversity per template while preserving the internal labels. Or expand the template pool by mining real public comments and paraphrasing them.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> يمكن دمج نموذج لغوي عربي (JAIS, AraGPT2) داخل <code>_augment_text</code> لمضاعفة التنوّع مع الإبقاء على التسميات الداخلية، أو توسيع القوالب بسحب تعليقات عامة حقيقية وإعادة صياغتها.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">⚖ Brand safety</div>
+      <p><strong>EN:</strong> Comments are <em>synthetic</em> and intended for ML training only. They do not represent real customer opinions of Dunkin' Saudi Arabia. Do not redistribute as if real, and label clearly as synthetic in any public surface.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> التعليقات <em>اصطناعية</em> ومخصّصة لتدريب نماذج التعلم الآلي فقط. لا تمثّل آراء عملاء فعليين لدانكن السعودية. يُمنع إعادة توزيعها كأنها حقيقية، ويجب التوسيم الواضح بأنها بيانات اصطناعية في أي عرض عام.</p>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       8. DELIVERABLES
+       ================================================================= -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">08</span>
+      <h2>Deliverables <span class="ar" dir="rtl">/ المسلَّمات</span></h2>
+    </div>
+
+    <table class="schema-table">
+      <thead>
+        <tr><th>File</th><th>Role</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">dunkin_data_generator.py</td>
+          <td>core module</td>
+          <td>Generator class + 128 templates + augmentation; output schema matches real TikTok scrapes</td>
+        </tr>
+        <tr>
+          <td class="col-name">example_ml_usage.py</td>
+          <td>demo</td>
+          <td>End-to-end: scrape (no labels) → annotate (oracle) → train → evaluate → inference</td>
+        </tr>
+        <tr>
+          <td class="col-name">report.html</td>
+          <td>this document</td>
+          <td>Bilingual implementation report (EN/AR)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <span>DUNKIN' KSA · TIKTOK SYNTHETIC TOOLKIT · v2.0</span>
+    <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">قابل لإعادة الاستخدام والتعديل · ٢٠٢٦</span>
+  </footer>
+
+</div>
+</body>
+</html>

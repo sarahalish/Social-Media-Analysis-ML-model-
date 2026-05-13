@@ -1,0 +1,288 @@
+{
+  "trained_at": "2026-05-12T08:30:43",
+  "version": "3.0",
+  "domain_agnostic": true,
+  "production_hardening": {
+    "label_denoising": {
+      "disagreement_filter": {
+        "vote_min": 2,
+        "n_total": 779,
+        "n_kept": 778,
+        "n_dropped": 1,
+        "drop_rate": 0.0012836970474967907,
+        "drop_per_class": {
+          "Complaint": 0,
+          "Inquiry": 1,
+          "Job_Request": 0,
+          "Praise": 0
+        },
+        "per_classifier_agreement": {
+          "logreg": 1.0,
+          "linsvc": 0.9974326059050064,
+          "mnb": 0.9948652118100129
+        }
+      },
+      "confidence_as_sample_weight": true,
+      "probability_calibration": "isotonic CalibratedClassifierCV(cv=5)"
+    },
+    "imbalance_mitigation": "SMOTE",
+    "fallback_chain": "ADASYN → SMOTE → RandomOverSampler",
+    "min_samples_per_class": 50,
+    "confidence_threshold": 0.7,
+    "feature_union": [
+      "tfidf_word(1,3)",
+      "tfidf_char(3,5)",
+      "+5 numeric"
+    ],
+    "atomic_pipeline": true
+  },
+  "library_versions": {
+    "sklearn": "1.8.0",
+    "lightgbm": "4.6.0",
+    "pandas": "3.0.2",
+    "numpy": "2.4.4"
+  },
+  "config": {
+    "sample_size": 1500,
+    "confidence_threshold": 0.7,
+    "min_samples_per_class": 50,
+    "min_support_for_trust": 30,
+    "cv_folds": 5,
+    "holdout_frac": 0.2,
+    "random_seed": 42,
+    "declared_labels": null,
+    "denoise_enabled": true,
+    "onnx_enabled": true
+  },
+  "labels": [
+    "Complaint",
+    "Inquiry",
+    "Job_Request",
+    "Praise"
+  ],
+  "label_drift_vs_declared": {
+    "extras_in_data": [],
+    "missing_from_data": []
+  },
+  "low_confidence_classes": [],
+  "class_weights": {
+    "Complaint": 1.8908,
+    "Inquiry": 0.4693,
+    "Job_Request": 17.7045,
+    "Praise": 0.779
+  },
+  "dataset": {
+    "n_training_pre_filter": 779,
+    "n_training_post_denoise": 778,
+    "n_training_post_resample": 817,
+    "n_hitl_required": 338,
+    "class_distribution_pre": {
+      "Inquiry": 415,
+      "Praise": 250,
+      "Complaint": 103,
+      "Job_Request": 11
+    },
+    "class_distribution_post_denoise": {
+      "Inquiry": 414,
+      "Praise": 250,
+      "Complaint": 103,
+      "Job_Request": 11
+    },
+    "class_distribution_post_resample": {
+      "Complaint": 103,
+      "Inquiry": 414,
+      "Job_Request": 50,
+      "Praise": 250
+    }
+  },
+  "models": {
+    "primary": {
+      "role": "primary",
+      "model_name": "lr",
+      "cv_folds": 5,
+      "cv_f1_macro_mean": 0.9985304608360679,
+      "cv_f1_macro_std": 0.002939078327864175,
+      "cv_accuracy_mean": 0.9987179487179487,
+      "cv_accuracy_std": 0.002564102564102555,
+      "holdout_accuracy": 1.0,
+      "holdout_f1_macro": 1.0,
+      "holdout_classes": [
+        "Complaint",
+        "Inquiry",
+        "Job_Request",
+        "Praise"
+      ],
+      "classification_report": {
+        "Complaint": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 21.0
+        },
+        "Inquiry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 83.0
+        },
+        "Job_Request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "Praise": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 50.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 156.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 156.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          21,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          83,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          50
+        ]
+      ],
+      "n_training_resampled": 817,
+      "used_sample_weight": true
+    },
+    "shadow": {
+      "role": "shadow",
+      "model_name": "lgbm",
+      "cv_folds": 5,
+      "cv_f1_macro_mean": 1.0,
+      "cv_f1_macro_std": 0.0,
+      "cv_accuracy_mean": 1.0,
+      "cv_accuracy_std": 0.0,
+      "holdout_accuracy": 1.0,
+      "holdout_f1_macro": 1.0,
+      "holdout_classes": [
+        "Complaint",
+        "Inquiry",
+        "Job_Request",
+        "Praise"
+      ],
+      "classification_report": {
+        "Complaint": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 21.0
+        },
+        "Inquiry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 83.0
+        },
+        "Job_Request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 2.0
+        },
+        "Praise": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 50.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 156.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 156.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          21,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          83,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          50
+        ]
+      ],
+      "n_training_resampled": 817,
+      "used_sample_weight": false
+    }
+  },
+  "onnx": {
+    "exported": true,
+    "path": "/home/claude/dunkin_project/artifacts/intent_classifier_lr.onnx",
+    "size_kb": 97.4,
+    "n_test_rows": 50,
+    "predicted_class_match_rate": 0.98,
+    "predicted_class_match_exact": false,
+    "class_drift_rate": 0.020000000000000018,
+    "class_drift_threshold": 0.03,
+    "max_prob_diff_on_agreed_rows": 0.3206244803251944,
+    "max_prob_diff_overall": 0.6732256614977883,
+    "prob_diff_threshold": 0.45,
+    "parity_ok": true,
+    "char_analyzer_in_pipeline": false,
+    "notes": "ONNX twin uses bare LR + word-only features. skl2onnx 1.20's word-boundary regex has known edge cases on Arabic input that can flip ~1-3% of predictions. Full calibrated pipeline lives in .joblib; ONNX is the JVM-side parity-safe fallback.",
+    "twin_holdout_f1_macro": 1.0,
+    "full_pipeline_holdout_f1_macro": 1.0,
+    "f1_drop_vs_full": 0.0,
+    "twin_joblib": "/home/claude/dunkin_project/artifacts/intent_classifier_lr_onnx_twin.joblib"
+  }
+}

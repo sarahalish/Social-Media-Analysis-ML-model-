@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Intent Engine · Phase 6 · Executive BI Layer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #f8fafc; --bg-card: #ffffff; --bg-soft: #f1f5f9;
+    --border: #e2e8f0; --border-2: #cbd5e1;
+    --text: #0f172a; --text-soft: #334155;
+    --text-mute: #64748b; --text-faint: #94a3b8;
+    --blue-50: #eff6ff; --blue-200: #bfdbfe; --blue-600: #2563eb; --blue-700: #1d4ed8;
+    --red-50: #fef2f2; --red-200: #fecaca; --red-600: #dc2626; --red-700: #b91c1c;
+    --amber-50: #fffbeb; --amber-200: #fde68a; --amber-600: #d97706; --amber-700: #b45309;
+    --emerald-50: #ecfdf5; --emerald-200: #a7f3d0; --emerald-700: #047857;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: "Inter", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+[lang="ar"], .ar { font-family: "Cairo", system-ui, sans-serif; direction: rtl; text-align: right; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 56px 32px 96px; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; margin-bottom: 40px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-mute); font-weight: 500; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-600); }
+.meta-tags { display: flex; gap: 8px; font-size: 11px; color: var(--text-mute); }
+.meta-tags span { padding: 4px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; }
+
+.hero {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+    margin-bottom: 56px; position: relative; align-items: end;
+}
+.hero::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); transform: translateX(-50%); }
+.hero h1 { font-weight: 700; font-size: clamp(38px, 5vw, 60px); line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 20px; }
+.hero h1 em { font-style: normal; color: var(--blue-600); }
+.hero .ar h1 em { color: var(--red-600); }
+.hero p { font-size: 16px; color: var(--text-soft); max-width: 50ch; }
+
+.banner {
+    background: var(--blue-50); border: 1px solid var(--blue-200);
+    border-left: 3px solid var(--blue-600);
+    padding: 18px 22px; border-radius: 8px; margin: 32px 0 48px;
+    display: grid; grid-template-columns: auto 1fr 1fr; gap: 20px; align-items: center;
+}
+.banner-badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--blue-700); background: white; border: 1px solid var(--blue-200); padding: 4px 10px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+.banner p { font-size: 13px; color: var(--text-soft); }
+.banner strong { color: var(--blue-700); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 24px 0 32px; }
+.tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 5px 10px; border: 1px solid var(--border-2); border-radius: 999px; color: var(--text-soft); background: var(--bg-card); font-weight: 500; }
+.tag-bl { border-color: var(--blue-200); color: var(--blue-700); background: var(--blue-50); }
+.tag-rd { border-color: var(--red-200); color: var(--red-700); background: var(--red-50); }
+.tag-am { border-color: var(--amber-200); color: var(--amber-700); background: var(--amber-50); }
+.tag-em { border-color: var(--emerald-200); color: var(--emerald-700); background: var(--emerald-50); }
+
+section { margin-bottom: 64px; scroll-margin-top: 24px; }
+.section-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.section-num { font-size: 12px; font-weight: 600; color: var(--blue-600); letter-spacing: 0.1em; }
+.section-head h2 { font-weight: 700; font-size: clamp(24px, 2.5vw, 32px); letter-spacing: -0.015em; flex: 1; }
+.section-head h2 .ar { font-weight: 600; color: var(--text-mute); font-size: 0.65em; margin-left: 12px; }
+
+.deliverables-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 32px; }
+.deliverable-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 22px 24px;
+    border-left: 3px solid var(--blue-600);
+}
+.deliverable-card.q1 { border-left-color: var(--blue-600); }
+.deliverable-card.q2 { border-left-color: var(--amber-600); }
+.deliverable-card.q3 { border-left-color: var(--emerald-700); }
+.deliverable-tag { font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--text-mute); margin-bottom: 8px; }
+.deliverable-title { font-size: 18px; font-weight: 700; color: var(--text); margin: 4px 0 6px; letter-spacing: -0.01em; }
+.deliverable-card.q1 .deliverable-title { color: var(--blue-700); }
+.deliverable-card.q2 .deliverable-title { color: var(--amber-700); }
+.deliverable-card.q3 .deliverable-title { color: var(--emerald-700); }
+.deliverable-desc { font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+
+.bicol { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.bicol p { margin-bottom: 0.9em; color: var(--text-soft); font-size: 15px; }
+.bicol p:last-child { margin-bottom: 0; }
+.col-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-mute); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.col-label::before { content: ""; width: 18px; height: 1px; background: var(--blue-600); }
+.col-ar .col-label::before { background: var(--red-600); }
+code { font-family: "JetBrains Mono", monospace; background: var(--bg-soft); color: var(--text); padding: 1px 6px; border-radius: 3px; font-size: 0.85em; border: 1px solid var(--border); }
+
+.code-block {
+    background: #0f172a; color: #e2e8f0;
+    border-left: 3px solid var(--blue-600); border-radius: 6px;
+    padding: 20px 24px;
+    font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.65;
+    overflow-x: auto; margin-bottom: 16px; white-space: pre;
+}
+.code-block.sec { border-left-color: var(--red-600); }
+.code-block.em  { border-left-color: var(--emerald-700); }
+.code-block .kw  { color: #c084fc; }
+.code-block .str { color: #fbbf24; }
+.code-block .num { color: #fb923c; }
+.code-block .com { color: #64748b; font-style: italic; }
+.code-block .fn  { color: #60a5fa; }
+.code-block .sql { color: #f472b6; font-weight: 600; }
+.code-block .hl  { background: rgba(37,99,235,0.20); color: #93c5fd; padding: 1px 4px; border-radius: 3px; }
+.code-block .ar-c { font-family: "Cairo", sans-serif; direction: rtl; display: inline-block; }
+.code-caption { font-family: "JetBrains Mono", monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-mute); margin-bottom: 10px; }
+
+.tests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+.test { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; border-left: 3px solid var(--emerald-700); }
+.test.red { border-left-color: var(--red-600); }
+.test.amber { border-left-color: var(--amber-600); }
+.test-id { font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 600; color: var(--emerald-700); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+.test.red .test-id { color: var(--red-700); }
+.test.amber .test-id { color: var(--amber-700); }
+.test-in { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text); background: var(--bg-soft); padding: 6px 8px; border-radius: 4px; margin-bottom: 6px; word-break: break-all; }
+.test-out { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-soft); }
+.test-out strong { color: var(--text); }
+
+.callout { background: var(--amber-50); border: 1px solid var(--amber-200); border-left: 3px solid var(--amber-600); border-radius: 6px; padding: 16px 20px; margin-bottom: 14px; }
+.callout.info    { background: var(--blue-50); border-color: var(--blue-200); border-left-color: var(--blue-600); }
+.callout.danger  { background: var(--red-50);  border-color: var(--red-200);  border-left-color: var(--red-600); }
+.callout.success { background: var(--emerald-50); border-color: var(--emerald-200); border-left-color: var(--emerald-700); }
+.callout-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--amber-700); margin-bottom: 8px; }
+.callout.info    .callout-title { color: var(--blue-700); }
+.callout.danger  .callout-title { color: var(--red-700); }
+.callout.success .callout-title { color: var(--emerald-700); }
+.callout p { font-size: 13px; color: var(--text-soft); margin-bottom: 0.5em; }
+.callout p:last-child { margin-bottom: 0; }
+
+table.files {
+    width: 100%; border-collapse: collapse;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    font-family: "JetBrains Mono", monospace; font-size: 13px; overflow: hidden;
+}
+table.files th, table.files td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.files th { background: var(--bg-soft); color: var(--blue-700); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; }
+table.files td.k { color: var(--text); font-weight: 500; }
+table.files tr:last-child td { border-bottom: none; }
+
+footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-mute); }
+
+@media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 32px; }
+    .hero::after { display: none; }
+    .bicol { grid-template-columns: 1fr; gap: 24px; }
+    .deliverables-grid { grid-template-columns: 1fr; }
+    .tests { grid-template-columns: 1fr; }
+    .banner { grid-template-columns: 1fr; }
+    .wrap { padding: 32px 20px 64px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>INTENT ENGINE · PHASE 6 · EXECUTIVE BI LAYER</span></div>
+    <div class="meta-tags"><span>SQLite views</span><span>TF-IDF</span><span>Active learning</span><span>PII masked</span></div>
+</div>
+
+<div class="hero">
+    <div>
+        <h1>Predictions<br>become<br><em>strategy</em>.</h1>
+        <p>Phase 6 lifts the v2.2 SQLite predictions into executive BI. Three new files — <code>analytics_utils.py</code>, <code>bi_dashboard.py</code>, <code>export_for_retraining.py</code> — wrap the calibration data in time-series trends, intent-mix sunbursts, TF-IDF dialect insights, and an active-learning sink that flows reviewer-VERIFIED rows back into the next training cycle. Zero duplication of calibration logic.</p>
+    </div>
+    <div class="ar" lang="ar">
+        <h1>التنبّؤات<br>تتحوّل إلى<br><em>استراتيجيّة</em>.</h1>
+        <p>المرحلة السادسة ترفع تنبّؤات SQLite من v2.2 إلى ذكاء أعمال تنفيذي. ثلاثة ملفّات جديدة — <code>analytics_utils.py</code> و<code>bi_dashboard.py</code> و<code>export_for_retraining.py</code> — تُغلِّف بيانات المعايرة في اتجاهات زمنيّة، ومخطّط شعاعي لمزيج النوايا، ورؤى لهجات بـTF-IDF، ومُجمِّع تعلّم نشط يُعيد الصفوف المؤكَّدة إلى دورة التدريب التالية. صفر ازدواجيّة مع منطق المعايرة.</p>
+    </div>
+</div>
+
+<div class="banner">
+    <span class="banner-badge">✓ PHASE 6 COMPLETE</span>
+    <p><strong>EN:</strong> Schema extended with <code>human_reviews</code> + 4 views (<code>v_daily_summary</code>, <code>v_weekly_summary</code>, <code>v_intent_mix</code>, <code>v_dialect_keywords</code>, <code>v_latest_review</code>). Sunburst intent mix · TF-IDF Arabic+English keywords · in-app review submission · masked-only CSV export.</p>
+    <p class="ar" lang="ar"><strong>ع:</strong> امتداد المخطّط بجدول <code>human_reviews</code> و٤ عروض. مخطّط شعاعي لمزيج النوايا · كلمات مفتاحيّة عربيّة وإنجليزيّة بـTF-IDF · إرسال مراجعات داخل التطبيق · تصدير CSV مُخفي البيانات فقط.</p>
+</div>
+
+<div class="tags">
+    <span class="tag tag-bl">analytics_utils.py</span>
+    <span class="tag tag-bl">bi_dashboard.py</span>
+    <span class="tag tag-bl">export_for_retraining.py</span>
+    <span class="tag tag-am">human_reviews table</span>
+    <span class="tag tag-am">v_latest_review</span>
+    <span class="tag tag-em">PII force-masked</span>
+    <span class="tag tag-em">read-only URI</span>
+    <span class="tag tag-rd">SQLite views</span>
+    <span class="tag">Plotly sunburst</span>
+    <span class="tag">TF-IDF AR + EN</span>
+</div>
+
+<!-- 1. THE FOUR DECISIONS -->
+<section>
+    <div class="section-head"><span class="section-num">01</span><h2>The six decisions made <span class="ar" dir="rtl">/ القرارات السّتّة</span></h2></div>
+
+    <div class="bicol">
+        <div>
+            <div class="col-label">English</div>
+            <p>The Phase-6 brief left six choices open. Each was resolved with a defensible default and documented inline in the source.</p>
+            <p><strong>Q1 — Human-status column.</strong> Chose a separate <code>human_reviews</code> table joined to <code>predictions</code> by id. The predictions table stays append-only (model output), reviews are mutable (a reviewer can change verdict). The <code>v_latest_review</code> view returns one row per prediction — the most recent review event.</p>
+            <p><strong>Q2 — View vs materialized table.</strong> Both. <code>v_daily_summary</code> / <code>v_weekly_summary</code> are the canonical SQL. <code>refresh_summary_tables()</code> materializes <code>daily_summary</code> for large datasets via the dashboard's operator-tools expander.</p>
+            <p><strong>Q3 — Separate BI app vs page in calibration UI.</strong> Separate app. <code>bi_dashboard.py</code> is launched by <code>streamlit run bi_dashboard.py</code>, distinct from <code>run_dashboard.py</code>. Different audience (execs vs ML/ops), different cache lifetimes, different future auth posture.</p>
+            <p><strong>Q4 — Regional dialect insights.</strong> Hybrid: SQL-only <code>v_dialect_keywords</code> view surfaces volume/PII counts per intent; the Python TF-IDF helper produces top-N keyword rankings per intent. Region tracking is not in the schema yet — these are intent-grouped (caveat noted below).</p>
+            <p><strong>Q5 — Retraining CSV text column.</strong> <code>masked_text</code> only. The <code>--include-raw</code> flag exists but prints a warning and is intended for audited internal use only.</p>
+            <p><strong>Q6 — Demo data.</strong> Optional. Gated behind <code>python analytics_utils.py --seed-demo</code> so production deployments don't accidentally get fake rows.</p>
+        </div>
+        <div class="col-ar" lang="ar">
+            <div class="col-label">العربية</div>
+            <p>الموجز ترك ستّة خيارات مفتوحة. كلّ منها حُسم بافتراض قابل للدفاع ووُثِّق داخل الكود.</p>
+            <p><strong>س١ — عمود الحالة البشريّة.</strong> جدول مستقلّ <code>human_reviews</code> يرتبط بـ<code>predictions</code> عبر المعرّف. جدول التنبّؤات يبقى للإلحاق فقط، المراجعات قابلة للتعديل. عرض <code>v_latest_review</code> يُرجِع آخر مراجعة لكلّ تنبّؤ.</p>
+            <p><strong>س٢ — عرض أم جدول.</strong> كلاهما. العرض هو التعريف القياسي، والجدول للمواد المُسرَّعة عند الحجم.</p>
+            <p><strong>س٣ — تطبيق منفصل أم صفحة.</strong> منفصل. <code>bi_dashboard.py</code> يُشغَّل بـ<code>streamlit run</code>، مستقلّاً عن لوحة المعايرة. جمهور مختلف، سياق ذاكرة مختلف.</p>
+            <p><strong>س٤ — رؤى اللهجات.</strong> هجين: عرض SQL خام + TF-IDF بـPython. التتبّع الإقليمي ليس في المخطّط بعد — النتائج مُجمَّعة بالنيّة لا بالمنطقة.</p>
+            <p><strong>س٥ — عمود نصّ التصدير.</strong> <code>masked_text</code> فقط. علم <code>--include-raw</code> متاح للاستخدام الداخلي المُدقَّق.</p>
+            <p><strong>س٦ — بيانات تجريبيّة.</strong> اختيارية عبر <code>--seed-demo</code>. الإنتاج لا يحصل على بيانات وهميّة بالخطأ.</p>
+        </div>
+    </div>
+</section>
+
+<!-- 2. THREE DELIVERABLES -->
+<section>
+    <div class="section-head"><span class="section-num">02</span><h2>Three deliverables <span class="ar" dir="rtl">/ المُسلَّمات الثلاثة</span></h2></div>
+
+    <div class="deliverables-grid">
+        <div class="deliverable-card q1">
+            <div class="deliverable-tag">ANALYTICAL LAYER</div>
+            <div class="deliverable-title">analytics_utils.py</div>
+            <div class="deliverable-desc">Schema migration (idempotent), parameterized read queries (date-range filtered), TF-IDF dialect helper, CLI utilities (<code>--ensure-schema</code>, <code>--refresh-summary</code>, <code>--seed-demo</code>). Pure SQLite — no engine code reused, no calibration logic duplicated.</div>
+        </div>
+        <div class="deliverable-card q2">
+            <div class="deliverable-tag">EXECUTIVE BI</div>
+            <div class="deliverable-title">bi_dashboard.py</div>
+            <div class="deliverable-desc">Streamlit app, Albayan-themed. Filter bar (date + granularity), 4-card KPI row, sentiment trend line, intent-mix sunburst, TF-IDF keyword table, HITL active-learning queue with in-app review submission. Read-only SQLite URI on the visualization path.</div>
+        </div>
+        <div class="deliverable-card q3">
+            <div class="deliverable-tag">ACTIVE LEARNING</div>
+            <div class="deliverable-title">export_for_retraining.py</div>
+            <div class="deliverable-desc">CLI that pulls latest-VERIFIED reviews via <code>v_latest_review</code> JOIN <code>predictions</code>, writes a self-documenting CSV (<code>masked_text</code> only by default). Gold label = corrected_label if present, else predicted_intent. <code>--include-rejected</code> for hard-negative mining.</div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. SCHEMA -->
+<section>
+    <div class="section-head"><span class="section-num">03</span><h2>Schema additions <span class="ar" dir="rtl">/ إضافات المخطّط</span></h2></div>
+
+    <div class="code-caption">Idempotent DDL — runs on every BI dashboard start</div>
+    <pre class="code-block em"><span class="com">-- <span class="ar-c">١. جدول المراجعات البشريّة — مرتبط بالتنبّؤات</span></span>
+<span class="sql">CREATE TABLE</span> human_reviews (
+    id              <span class="kw">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+    prediction_id   <span class="kw">INTEGER NOT NULL</span>,
+    reviewer        <span class="kw">TEXT</span>,                    <span class="com">-- <span class="ar-c">اسم/معرّف المُراجِع</span></span>
+    <span class="hl">human_status    <span class="kw">TEXT NOT NULL</span></span>,           <span class="com">-- VERIFIED | REJECTED | DEFERRED</span>
+    corrected_label <span class="kw">TEXT</span>,                    <span class="com">-- <span class="ar-c">NULL إن لم يُعَدِّل المُراجِع</span></span>
+    notes           <span class="kw">TEXT</span>,
+    reviewed_at     <span class="kw">TEXT NOT NULL</span>,
+    <span class="kw">FOREIGN KEY</span> (prediction_id) <span class="kw">REFERENCES</span> predictions(id)
+);
+
+<span class="com">-- <span class="ar-c">٢. أحدث مراجعة لكلّ تنبّؤ (نقطة دخول التعلّم النشط)</span></span>
+<span class="sql">CREATE VIEW</span> v_latest_review <span class="sql">AS</span>
+<span class="sql">SELECT</span> hr.*
+<span class="sql">FROM</span>   human_reviews hr
+<span class="sql">JOIN</span>  (<span class="sql">SELECT</span> prediction_id, <span class="sql">MAX</span>(id) <span class="sql">AS</span> max_id
+       <span class="sql">FROM</span>   human_reviews
+       <span class="sql">GROUP  BY</span> prediction_id) latest
+  <span class="sql">ON</span>   hr.id = latest.max_id;
+
+<span class="com">-- <span class="ar-c">٣. تجميع يومي للوحة BI</span></span>
+<span class="sql">CREATE VIEW</span> v_daily_summary <span class="sql">AS</span>
+<span class="sql">SELECT</span> <span class="sql">DATE</span>(timestamp) <span class="sql">AS</span> day,
+       predicted_intent <span class="sql">AS</span> intent,
+       <span class="sql">COUNT</span>(*) <span class="sql">AS</span> n,
+       <span class="sql">ROUND</span>(<span class="sql">AVG</span>(confidence), <span class="num">4</span>) <span class="sql">AS</span> avg_confidence,
+       <span class="sql">SUM</span>(<span class="sql">CASE WHEN</span> status = <span class="str">'AUTO'</span>          <span class="sql">THEN</span> <span class="num">1</span> <span class="sql">ELSE</span> <span class="num">0</span> <span class="sql">END</span>) <span class="sql">AS</span> n_auto,
+       <span class="sql">SUM</span>(<span class="sql">CASE WHEN</span> status = <span class="str">'HITL_REQUIRED'</span> <span class="sql">THEN</span> <span class="num">1</span> <span class="sql">ELSE</span> <span class="num">0</span> <span class="sql">END</span>) <span class="sql">AS</span> n_hitl
+<span class="sql">FROM</span>   predictions
+<span class="sql">WHERE</span>  timestamp <span class="sql">IS NOT NULL</span>
+<span class="sql">GROUP  BY</span> day, intent;
+
+<span class="com">-- <span class="ar-c">٤. عرض مزيج النوايا للمخطّط الشعاعي</span></span>
+<span class="sql">CREATE VIEW</span> v_intent_mix <span class="sql">AS</span>
+<span class="sql">SELECT</span> predicted_intent <span class="sql">AS</span> intent, status,
+       <span class="sql">COUNT</span>(*) <span class="sql">AS</span> n, <span class="sql">ROUND</span>(<span class="sql">AVG</span>(confidence), <span class="num">4</span>) <span class="sql">AS</span> avg_confidence
+<span class="sql">FROM</span>   predictions
+<span class="sql">GROUP  BY</span> intent, status;</pre>
+</section>
+
+<!-- 4. KEY QUERIES -->
+<section>
+    <div class="section-head"><span class="section-num">04</span><h2>Parameterized queries <span class="ar" dir="rtl">/ الاستعلامات المُعَلَّمة</span></h2></div>
+
+    <div class="code-caption">Date-range filtered with positional params — pandas-friendly</div>
+    <pre class="code-block"><span class="kw">def</span> <span class="fn">fetch_daily_sentiment</span>(conn, start=<span class="kw">None</span>, end=<span class="kw">None</span>):
+    where, params = <span class="fn">_build_where</span>(<span class="str">"DATE(timestamp)"</span>, start, end)
+    sql = <span class="str">f"""
+        <span class="sql">SELECT</span> <span class="sql">DATE</span>(timestamp) <span class="sql">AS</span> day,
+               predicted_intent <span class="sql">AS</span> intent,
+               <span class="sql">COUNT</span>(*) <span class="sql">AS</span> n,
+               <span class="sql">ROUND</span>(<span class="sql">AVG</span>(confidence), <span class="num">4</span>) <span class="sql">AS</span> avg_confidence
+        <span class="sql">FROM</span>   predictions
+        <span class="sql">WHERE</span>  timestamp <span class="sql">IS NOT NULL</span> {where}        <span class="com"># ?-placeholders only</span>
+        <span class="sql">GROUP  BY</span> day, intent
+        <span class="sql">ORDER  BY</span> day, intent;
+    """</span>
+    <span class="kw">return</span> pd.<span class="fn">read_sql_query</span>(sql, conn, params=params, parse_dates=[<span class="str">"day"</span>])
+
+<span class="com"># <span class="ar-c">قراءة الصفوف المُعتمَدة فقط مع آخر مراجعة لكلّ تنبّؤ</span></span>
+<span class="kw">def</span> <span class="fn">fetch_verified_for_retraining</span>(conn, include_rejected=<span class="kw">False</span>):
+    statuses = <span class="str">"('VERIFIED', 'REJECTED')"</span> <span class="kw">if</span> include_rejected <span class="kw">else</span> <span class="str">"('VERIFIED')"</span>
+    sql = <span class="str">f"""
+        <span class="sql">SELECT</span>
+            p.id                                        <span class="sql">AS</span> prediction_id,
+            p.timestamp                                 <span class="sql">AS</span> predicted_at,
+            <span class="hl">p.masked_text                               <span class="sql">AS</span> text</span>,    <span class="com"># <span class="ar-c">لا نقرأ p.text أبداً</span></span>
+            p.predicted_intent                          <span class="sql">AS</span> predicted_intent,
+            <span class="sql">COALESCE</span>(r.corrected_label, p.predicted_intent) <span class="sql">AS</span> gold_label,
+            p.confidence, r.human_status, r.reviewer, r.reviewed_at
+        <span class="sql">FROM</span>   predictions   p
+        <span class="sql">JOIN</span>   v_latest_review r <span class="sql">ON</span> r.prediction_id = p.id
+        <span class="sql">WHERE</span>  r.human_status <span class="sql">IN</span> {statuses}
+        <span class="sql">ORDER  BY</span> r.reviewed_at <span class="sql">ASC</span>;
+    """</span>
+    <span class="kw">return</span> pd.<span class="fn">read_sql_query</span>(sql, conn)</pre>
+</section>
+
+<!-- 5. TESTS -->
+<section>
+    <div class="section-head"><span class="section-num">05</span><h2>Test matrix <span class="ar" dir="rtl">/ مصفوفة الاختبارات</span></h2></div>
+
+    <div class="tests">
+        <div class="test"><div class="test-id">schema idempotency</div><div class="test-in">--ensure-schema × 2</div><div class="test-out">→ <strong>5 views + 5 tables</strong> · no error second run</div></div>
+        <div class="test"><div class="test-id">demo seed</div><div class="test-in">--seed-demo --seed-days 14</div><div class="test-out">→ <strong>65 rows</strong> across 14 days</div></div>
+        <div class="test"><div class="test-id">refresh materialize</div><div class="test-in">--refresh-summary</div><div class="test-out">daily_summary → <strong>38 rows</strong></div></div>
+        <div class="test"><div class="test-id">daily sentiment query</div><div class="test-in">fetch_daily_sentiment(conn)</div><div class="test-out">→ DataFrame [day, intent, n, avg_confidence]</div></div>
+        <div class="test"><div class="test-id">date-range filter</div><div class="test-in">start='2026-05-05', end='2026-05-12'</div><div class="test-out">→ subset returned, no SQL injection</div></div>
+        <div class="test"><div class="test-id">TF-IDF AR+EN</div><div class="test-in">compute_dialect_keywords_tfidf</div><div class="test-out"><strong>فيها / متى / baristas / donuts</strong> ranked</div></div>
+        <div class="test"><div class="test-id">latest review wins</div><div class="test-in">VERIFIED then REJECTED on pred=3</div><div class="test-out">v_latest_review → <strong>REJECTED</strong></div></div>
+        <div class="test red"><div class="test-id">PII compliance</div><div class="test-in">SELECT text from any BI query</div><div class="test-out">→ <strong>no SELECT p.text</strong> anywhere</div></div>
+        <div class="test amber"><div class="test-id">CSV default</div><div class="test-in">export_for_retraining.py</div><div class="test-out">→ text column = <strong>masked_text</strong></div></div>
+        <div class="test amber"><div class="test-id">CSV opt-in raw</div><div class="test-in">--include-raw</div><div class="test-out">→ adds raw_text + warning printed</div></div>
+        <div class="test"><div class="test-id">in-app review</div><div class="test-in">Submit VERIFIED in BI app</div><div class="test-out">→ human_reviews row inserted</div></div>
+        <div class="test"><div class="test-id">read-only URI</div><div class="test-in">dashboard tries INSERT</div><div class="test-out">→ <strong>readonly database</strong> error</div></div>
+    </div>
+</section>
+
+<!-- 6. CAVEATS -->
+<section>
+    <div class="section-head"><span class="section-num">06</span><h2>Honest caveats <span class="ar" dir="rtl">/ تحفّظات صادقة</span></h2></div>
+
+    <div class="callout">
+        <div class="callout-title">⚠ Region tracking is not in the schema yet</div>
+        <p><strong>EN:</strong> The brief asked for "regional dialect insights." Our v2.2 predictions schema has no <code>region</code> column. We surface intent-grouped TF-IDF keywords as the closest available proxy. To add true regional grouping later: add a <code>region</code> column to <code>predictions</code> (engine-side migration), have the upstream scraper attach geo metadata, and replace the GROUP BY in <code>compute_dialect_keywords_tfidf()</code> with <code>region</code> or <code>(region, intent)</code>. No analytics code rewrite needed beyond that one line.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> الموجز طلب «رؤى لهجات إقليميّة». المخطّط الحالي لا يحوي عمود <code>region</code>. نُظهر كلمات مُجمَّعة بالنيّة كأقرب بديل متاح. لإضافة تجميع إقليمي حقيقي لاحقاً: أضف عمود <code>region</code> لجدول <code>predictions</code> وحدّث الـGROUP BY في <code>compute_dialect_keywords_tfidf()</code>.</p>
+    </div>
+
+    <div class="callout">
+        <div class="callout-title">⚠ "Sentiment trend" is actually a CONFIDENCE trend</div>
+        <p><strong>EN:</strong> The engine consumes <code>sentiment_score</code> as a feature and emits <code>confidence</code> as the calibration signal — sentiment is never persisted directly. The BI trend chart plots <code>AVG(confidence)</code> per intent per day; we labeled it "sentiment trend" per the brief's wording, but the subtitle and report make the proxy explicit. If you want true sentiment trend, persist <code>sentiment_score</code> in the predictions table (engine-side change).</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> المحرّك يستهلك <code>sentiment_score</code> كميزة ويُخرج <code>confidence</code> كإشارة معايرة — درجة الشعور لا تُخزَّن. مخطّط الاتجاه يرسم متوسّط الثقة لكلّ نيّة لكلّ يوم. لتتبّع شعور حقيقي، خزّن <code>sentiment_score</code> في جدول التنبّؤات.</p>
+    </div>
+
+    <div class="callout info">
+        <div class="callout-title">ℹ TF-IDF stoplist is a starting set, not exhaustive</div>
+        <p><strong>EN:</strong> The Arabic + English stop-word lists in <code>analytics_utils.py</code> are conservative. Some non-content tokens may still surface (function words, dialect particles). The keyword table exposes scores so operators can spot noise and we can iterate. Best fix is to grow the stoplist from real dashboard noise, not theoretical completeness.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> قائمتا كلمات الإيقاف العربيّة والإنجليزيّة محافظتان. بعض الرموز الوظيفيّة قد تظهر. الجدول يكشف النتائج فيمكن للمشغّلين رصد الضوضاء وتنميتها من الواقع.</p>
+    </div>
+
+    <div class="callout success">
+        <div class="callout-title">✓ Zero duplication of calibration logic</div>
+        <p><strong>EN:</strong> <code>analytics_utils.py</code> never imports <code>IntentEngine</code> or any inference code path. <code>bi_dashboard.py</code> imports only constants (engine version, DB path, mask_pii) — never the classification methods. <code>export_for_retraining.py</code> never touches the model. All three operate exclusively on the SQLite DB that the engine populates.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> الملفّات الثلاثة لا تستورد <code>IntentEngine</code> ولا أيّ مسار استدلال. تعمل جميعها حصراً على قاعدة SQLite التي يكتبها المحرّك. صفر ازدواجيّة.</p>
+    </div>
+
+    <div class="callout">
+        <div class="callout-title">⚠ The BI dashboard requires Phase-6 schema</div>
+        <p><strong>EN:</strong> Launching <code>streamlit run bi_dashboard.py</code> against a v2.2-only database that has never seen Phase 6 will work — the dashboard calls <code>ensure_phase6_schema()</code> at startup, which is idempotent. But the first launch creates 5 new views inside the operator's predictions.db. Mention this if you separate read/write roles.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> تشغيل اللوحة على قاعدة v2.2 لم تشهد المرحلة السادسة سيعمل — اللوحة تستدعي <code>ensure_phase6_schema()</code> عند البدء وهي عمليّة آمنة بمعنى تكرار التطبيق. لكن أوّل تشغيل يُنشئ ٥ عروض داخل قاعدة المشغّل.</p>
+    </div>
+</section>
+
+<!-- 7. WORKFLOW -->
+<section>
+    <div class="section-head"><span class="section-num">07</span><h2>End-to-end workflow <span class="ar" dir="rtl">/ التدفّق من البداية للنهاية</span></h2></div>
+
+    <pre class="code-block"><span class="com"># <span class="ar-c">١. تجهيز المحرّك (v2.2)</span></span>
+$ python intent_engine.py --generate-checksums
+$ <span class="kw">git add</span> artifacts/checksums.json && <span class="kw">git commit</span> -m <span class="str">'trust anchor'</span>
+
+<span class="com"># <span class="ar-c">٢. تجهيز قاعدة المرحلة السادسة (idempotent)</span></span>
+$ python analytics_utils.py --ensure-schema
+
+<span class="com"># <span class="ar-c">٣. اختياري — بيانات تجريبيّة لـlanding على لوحة فارغة</span></span>
+$ python analytics_utils.py --seed-demo --seed-days <span class="num">14</span>
+
+<span class="com"># <span class="ar-c">٤. تشغيل لوحة الذكاء التنفيذي</span></span>
+$ streamlit run bi_dashboard.py
+
+<span class="com"># <span class="ar-c">٥. التعلّم النشط من داخل اللوحة:</span></span>
+<span class="com">#    - <span class="ar-c">حدّد سجلّاً في طابور HITL</span></span>
+<span class="com">#    - <span class="ar-c">عيّن VERIFIED أو REJECTED أو DEFERRED</span></span>
+<span class="com">#    - <span class="ar-c">اختياري: corrected_label إن كان النموذج مخطئاً</span></span>
+
+<span class="com"># <span class="ar-c">٦. تصدير الصفوف المؤكَّدة للدورة التدريبيّة التالية</span></span>
+$ python export_for_retraining.py
+✓ exported 4 verified rows → retraining_export_20260512_111618.csv
+
+<span class="com"># <span class="ar-c">٧. اختياري — تضمين REJECTED لـtraining hard-negative</span></span>
+$ python export_for_retraining.py --include-rejected</pre>
+</section>
+
+<!-- 8. DELIVERABLES -->
+<section>
+    <div class="section-head"><span class="section-num">08</span><h2>Deliverables <span class="ar" dir="rtl">/ المُسلَّمات</span></h2></div>
+
+    <table class="files">
+        <thead><tr><th>File</th><th>Purpose</th><th>Δ from Phase 5</th></tr></thead>
+        <tbody>
+            <tr><td class="k">analytics_utils.py</td><td>Schema migration · parameterized queries · TF-IDF helper · CLI utilities</td><td>NEW (Phase 6)</td></tr>
+            <tr><td class="k">bi_dashboard.py</td><td>Executive BI Streamlit app · trend + sunburst + keywords + active learning</td><td>NEW (Phase 6)</td></tr>
+            <tr><td class="k">export_for_retraining.py</td><td>CLI export of VERIFIED reviews as CSV (masked_text by default)</td><td>NEW (Phase 6)</td></tr>
+            <tr><td class="k">requirements.txt</td><td>Production dependencies</td><td>unchanged (TF-IDF reuses scikit-learn)</td></tr>
+            <tr><td class="k">intent_engine.py</td><td>Singleton inference core (v2.2)</td><td>unchanged</td></tr>
+            <tr><td class="k">run_dashboard.py</td><td>Calibration dashboard (v2.2)</td><td>unchanged</td></tr>
+            <tr><td class="k">predictions.db</td><td>SQLite engine output + new Phase-6 views + human_reviews table</td><td>+ 5 views · + 2 tables (human_reviews, daily_summary)</td></tr>
+            <tr><td class="k">docs/intent_engine_phase6_report.html</td><td>This document — bilingual EN/AR Phase 6 report</td><td>NEW</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>
+    <span>INTENT ENGINE · PHASE 6 · EXECUTIVE BI + ACTIVE LEARNING · BILINGUAL REPORT</span>
+    <span class="ar" lang="ar">محرّك النوايا · المرحلة السادسة · ذكاء أعمال + تعلّم نشط · ٢٠٢٦</span>
+</footer>
+
+</div>
+</body>
+</html>

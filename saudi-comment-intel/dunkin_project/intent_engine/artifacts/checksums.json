@@ -1,0 +1,8 @@
+{
+  "_comment": "Trust anchor for intent_engine SHA-256 integrity verification. Generated via --generate-checksums. COMMIT THIS FILE TO VCS.",
+  "_generated_at": "2026-05-13T07:30:19+00:00",
+  "_engine_version": "2.2",
+  "intent_classifier_lr.joblib": "c380335727f7a950c4176463d60bd8d408e776404d5c9f41aa41adfc302aafac",
+  "intent_label_encoder.joblib": "df72f628e90785c1d12d4f948033b949bec5d428fcec57e708e1ee92128511de",
+  "training_metadata.json": "4de62732b11e7dc0ba2de101c58d2663fa6fcaf8ae3edb9cd84bc35870213edb"
+}

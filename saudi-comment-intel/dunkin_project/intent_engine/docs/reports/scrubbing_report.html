@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dunkin' KSA — Data Scrubbing v3.0 · Architecture Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500;600&family=Reem+Kufi:wght@500;700&family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #0A0E12; --bg-card: #121820; --bg-soft: #1A222C;
+    --border: #232E3A; --border-2: #2E3B49;
+    --text: #EAF1F8; --text-soft: #B5C2D0; --text-mute: #7587A0;
+    --teal: #14B8A6; --teal-soft: #2DD4BF; --cyan: #06B6D4;
+    --amber: #F59E0B; --orange: #FF6E1B; --pink: #E11383;
+    --green: #6BC07B; --red: #E55454; --yellow: #F4C24A;
+    --blue: #6EA8FF; --purple: #B47CE8; --cream: #FFD9B4;
+    --font-en-display: "Fraunces", Georgia, serif;
+    --font-en-body: "DM Sans", system-ui, sans-serif;
+    --font-ar-display: "Reem Kufi", "Cairo", sans-serif;
+    --font-ar-body: "Cairo", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-en-body); font-size: 16px; line-height: 1.6;
+    min-height: 100vh; overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 90% 0%, rgba(20,184,166,0.12), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 10% 100%, rgba(6,182,212,0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+  body::before{
+    content:""; position:fixed; inset:0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.035 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+    pointer-events:none; z-index:1; mix-blend-mode: overlay;
+  }
+  .wrap{ position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; padding: 48px 32px 96px; }
+
+  .topbar{ display:flex; align-items:center; justify-content:space-between;
+    padding-bottom: 32px; border-bottom: 1px solid var(--border); margin-bottom: 56px; }
+  .brand{ display:flex; align-items:center; gap:12px;
+    font-family: var(--font-mono); font-size: 13px; color: var(--text-soft); letter-spacing: 0.05em; }
+  .brand-dot{ width: 10px; height: 10px; border-radius: 50%;
+    background: var(--teal); box-shadow: 0 0 12px var(--teal); }
+  .meta{ font-family: var(--font-mono); font-size: 12px; color: var(--text-mute); text-align: right; }
+  .meta span + span{margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--border-2);}
+
+  .hero{ display: grid; grid-template-columns: 1fr 1fr;
+    gap: 56px; align-items: end; margin-bottom: 32px; position: relative; }
+  .hero::after{ content:""; position:absolute; left:50%; top:0; bottom:0;
+    width: 1px; background: var(--border); transform: translateX(-50%); }
+  .hero-en h1{ font-family: var(--font-en-display); font-weight: 300;
+    font-size: clamp(40px, 5.2vw, 72px); line-height: 0.95;
+    letter-spacing: -0.02em; margin-bottom: 24px; }
+  .hero-en h1 em{ font-style: italic; font-weight: 800; color: var(--teal); font-variation-settings: "opsz" 144; }
+  .hero-en .lead{ font-size: 17px; color: var(--text-soft); max-width: 42ch; }
+  .hero-ar{ direction: rtl; text-align: right; font-family: var(--font-ar-body); }
+  .hero-ar h1{ font-family: var(--font-ar-display); font-weight: 700;
+    font-size: clamp(34px, 4.8vw, 60px); line-height: 1.15; margin-bottom: 24px; }
+  .hero-ar h1 em{ font-style: normal; color: var(--cyan); }
+  .hero-ar .lead{ font-size: 17px; color: var(--text-soft); max-width: 42ch; }
+
+  .safety-banner{
+    background: linear-gradient(90deg, rgba(20,184,166,0.10), rgba(6,182,212,0.05));
+    border: 1px solid rgba(20,184,166,0.35);
+    padding: 24px 28px; margin: 48px 0;
+    display: grid; grid-template-columns: auto 1fr 1fr; gap: 24px; align-items: center;
+  }
+  .safety-badge{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--teal); border: 1px solid var(--teal);
+    padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
+  .safety-banner p{ font-size: 14px; color: var(--text-soft); }
+  .safety-banner .ar{ direction: rtl; font-family: var(--font-ar-body); text-align: right; }
+  .safety-banner strong{ color: var(--teal); }
+
+  .tags{ display:flex; flex-wrap: wrap; gap: 8px; margin: 32px 0 0; }
+  .tag{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 6px 12px; border: 1px solid var(--border-2);
+    border-radius: 999px; color: var(--text-soft); background: var(--bg-card); }
+  .tag-teal{ border-color: var(--teal); color: var(--teal); }
+  .tag-green{ border-color: var(--green); color: var(--green); }
+  .tag-amber{ border-color: var(--amber); color: var(--amber); }
+
+  section{ margin-bottom: 72px; scroll-margin-top: 24px; }
+  .section-head{ display: flex; align-items: baseline; gap: 16px;
+    margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .section-num{ font-family: var(--font-mono); font-size: 12px; color: var(--teal); letter-spacing: 0.1em; }
+  .section-head h2{ font-family: var(--font-en-display); font-weight: 400;
+    font-size: clamp(28px, 3vw, 40px); letter-spacing: -0.01em; flex: 1; }
+  .section-head h2 .ar{ font-family: var(--font-ar-display); color: var(--text-mute);
+    font-size: 0.7em; margin-left: 16px; }
+
+  .bicol{ display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .col-en p, .col-ar p{ margin-bottom: 1em; color: var(--text-soft); }
+  .col-en p:last-child, .col-ar p:last-child{ margin-bottom: 0; }
+  .col-ar{ direction: rtl; text-align: right; font-family: var(--font-ar-body); font-size: 16px; }
+  .col-label{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--text-mute); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .col-label::before{ content:""; width: 20px; height: 1px; background: var(--teal); }
+  .col-ar .col-label::before{ background: var(--cyan); }
+  code{ font-family: var(--font-mono); color: var(--cream); font-size: 0.9em; }
+
+  .upgrade-grid{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px; }
+  .upgrade-card{ background: var(--bg-card); border: 1px solid var(--border);
+    padding: 28px; position: relative; overflow: hidden; }
+  .upgrade-card::before{
+    content: attr(data-num); position: absolute; top: 18px; right: 22px;
+    font-family: var(--font-en-display); font-size: 56px; font-weight: 300;
+    color: var(--bg-soft); line-height: 1; pointer-events: none;
+  }
+  .uc-tag{ font-family: var(--font-mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--teal); margin-bottom: 12px; }
+  .uc-title{ font-family: var(--font-en-display); font-size: 24px; margin-bottom: 4px; line-height: 1.2; }
+  .uc-title-ar{ font-family: var(--font-ar-display); font-size: 18px; color: var(--text-mute); margin-bottom: 18px; }
+  .uc-desc{ font-size: 14px; color: var(--text-soft); margin-bottom: 16px; }
+  .uc-desc-ar{ font-family: var(--font-ar-body); direction: rtl; text-align: right;
+    font-size: 13px; color: var(--text-mute); line-height: 1.65; margin-bottom: 16px; }
+  .uc-example{ background: var(--bg-soft); border-left: 2px solid var(--teal);
+    padding: 12px 16px; margin-top: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-soft);
+    position: relative; z-index: 1; }
+  .uc-example .before{ color: var(--red); }
+  .uc-example .after{ color: var(--green); }
+  .uc-example .neutral{ color: var(--blue); }
+  .uc-example .arrow{ color: var(--teal); padding: 0 8px; }
+  .uc-example .ar-inline{ font-family: var(--font-ar-body); direction: rtl; display: inline-block; }
+
+  .safety-rule-card{
+    background: radial-gradient(ellipse at top right, rgba(20,184,166,0.15), transparent 50%), var(--bg-card);
+    border: 1px solid var(--teal); padding: 36px; margin-top: 32px; position: relative; overflow: hidden;
+  }
+  .safety-rule-card::before{
+    content: "⚑"; position: absolute; top: 24px; right: 32px;
+    font-size: 64px; color: rgba(20,184,166,0.15); line-height: 1;
+  }
+  .sr-tag{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.12em; color: var(--teal); margin-bottom: 16px; }
+  .sr-title{ font-family: var(--font-en-display); font-size: 32px; margin-bottom: 8px; line-height: 1.2; }
+  .sr-title-ar{ font-family: var(--font-ar-display); font-size: 22px; color: var(--teal-soft); margin-bottom: 24px; }
+  .sr-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 16px; }
+  .sr-grid p{ color: var(--text-soft); font-size: 15px; }
+  .sr-grid .ar{ direction: rtl; font-family: var(--font-ar-body); text-align: right; }
+
+  .pipeline{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 32px 0 16px; }
+  .pipe-step{ background: var(--bg-card); border: 1px solid var(--border);
+    padding: 24px 16px; text-align: center; position: relative; }
+  .pipe-step.highlight{ border-color: var(--teal);
+    background: linear-gradient(180deg, rgba(20,184,166,0.10), var(--bg-card));
+    transform: scale(1.04); z-index: 2; box-shadow: 0 8px 32px rgba(20,184,166,0.15); }
+  .pipe-num{ font-family: var(--font-mono); font-size: 11px;
+    color: var(--cyan); letter-spacing: 0.1em; margin-bottom: 6px; }
+  .pipe-step.highlight .pipe-num{ color: var(--teal); }
+  .pipe-title{ font-family: var(--font-en-display); font-size: 20px; color: var(--text); margin-bottom: 4px; }
+  .pipe-step.highlight .pipe-title{ color: var(--teal); font-weight: 600; }
+  .pipe-ar{ font-family: var(--font-ar-body); direction: rtl;
+    font-size: 13px; color: var(--text-mute); margin-bottom: 8px; }
+  .pipe-note{ font-family: var(--font-mono); font-size: 10px; color: var(--text-mute); }
+  .pipe-step.highlight .pipe-note{ color: var(--teal-soft); }
+
+  .steps{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+  .step-card{ background: var(--bg-card); border: 1px solid var(--border); padding: 20px; position: relative; }
+  .step-card.changed{ border-color: var(--teal);
+    background: linear-gradient(180deg, rgba(20,184,166,0.06), var(--bg-card)); }
+  .step-card::before{
+    content: attr(data-num); position: absolute; top: 12px; right: 14px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-mute); letter-spacing: 0.1em;
+  }
+  .step-card.changed::after{
+    content: "V3"; position: absolute; top: 12px; left: 14px;
+    font-family: var(--font-mono); font-size: 9px; color: var(--teal); letter-spacing: 0.1em;
+    border: 1px solid var(--teal); padding: 2px 6px; border-radius: 3px;
+  }
+  .step-title{ font-family: var(--font-en-display); font-size: 18px; margin-bottom: 2px; color: var(--text); margin-top: 20px; }
+  .step-title-ar{ font-family: var(--font-ar-body); direction: rtl;
+    font-size: 13px; color: var(--text-mute); margin-bottom: 16px; }
+  .step-desc{ font-size: 13px; color: var(--text-soft); line-height: 1.55; margin-bottom: 12px; }
+  .step-desc-ar{ font-family: var(--font-ar-body); direction: rtl; text-align: right;
+    font-size: 13px; color: var(--text-mute); line-height: 1.6; }
+
+  .stat-grid{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card{ background: var(--bg-card); border: 1px solid var(--border);
+    padding: 24px; position: relative; overflow: hidden; }
+  .stat-card::after{ content:""; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--teal), var(--cyan)); opacity: 0.7; }
+  .stat-label{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-mute); margin-bottom: 12px; }
+  .stat-value{ font-family: var(--font-en-display); font-weight: 300;
+    font-size: 42px; line-height: 1; color: var(--text); }
+  .stat-sub{ font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); margin-top: 8px; }
+  .stat-card.success .stat-value{ color: var(--green); }
+  .stat-card.warn .stat-value{ color: var(--amber); }
+  .stat-card.teal .stat-value{ color: var(--teal); }
+
+  .perf-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  .perf-card{ background: var(--bg-card); border: 1px solid var(--border); padding: 28px; position: relative; }
+  .perf-card.fast{ border-color: var(--teal); }
+  .perf-card.slow{ border-color: var(--text-mute); }
+  .perf-tag{ position: absolute; top: -10px; left: 24px;
+    font-family: var(--font-mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 4px 10px; background: var(--bg); border-radius: 3px; }
+  .perf-card.fast .perf-tag{ color: var(--teal); border: 1px solid var(--teal); }
+  .perf-card.slow .perf-tag{ color: var(--text-mute); border: 1px solid var(--text-mute); }
+  .perf-name{ font-family: var(--font-mono); font-size: 14px; color: var(--cream); margin: 8px 0 16px; }
+  .perf-rows{ display: grid; gap: 8px; }
+  .perf-row{ display: flex; justify-content: space-between; padding: 8px 0;
+    border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 13px; }
+  .perf-row:last-child{ border-bottom: none; }
+  .perf-row .k{ color: var(--text-mute); }
+  .perf-row .v{ color: var(--text); }
+  .perf-row .v.hl{ color: var(--teal); }
+
+  .schema-table{ width:100%; border-collapse: collapse;
+    background: var(--bg-card); border: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 13px; }
+  .schema-table th, .schema-table td{ padding: 14px 18px; text-align: left;
+    border-bottom: 1px solid var(--border); vertical-align: top; }
+  .schema-table th{ background: var(--bg-soft); color: var(--teal);
+    font-weight: 500; text-transform: uppercase;
+    font-size: 11px; letter-spacing: 0.1em; }
+  .schema-table td.col-name{ color: var(--cyan); }
+  .schema-table td.default{ color: var(--cream); }
+  .schema-table td.new-tag::after{
+    content: "V3"; margin-left: 8px;
+    font-size: 9px; color: var(--teal);
+    border: 1px solid var(--teal); padding: 1px 5px; border-radius: 2px;
+  }
+  .schema-table td.deprecated::after{
+    content: "DEPRECATED"; margin-left: 8px;
+    font-size: 9px; color: var(--amber);
+    border: 1px solid var(--amber); padding: 1px 5px; border-radius: 2px;
+  }
+  .schema-table tr:last-child td{ border-bottom: none; }
+
+  .code{ background: #060A0E; border: 1px solid var(--border);
+    border-left: 3px solid var(--teal); padding: 24px 28px;
+    font-family: var(--font-mono); font-size: 13px;
+    line-height: 1.7; color: var(--text-soft);
+    overflow-x: auto; margin-bottom: 16px; white-space: pre; }
+  .code .kw{ color: var(--cyan); }
+  .code .str{ color: var(--cream); }
+  .code .num{ color: var(--amber); }
+  .code .com{ color: var(--text-mute); font-style: italic; }
+  .code .fn{ color: var(--yellow); }
+  .code .ar-comment{ font-family: var(--font-ar-body); direction: rtl; display: inline-block; }
+  .code-caption{ font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-mute); text-transform: uppercase;
+    letter-spacing: 0.1em; margin-bottom: 12px; }
+
+  .callout{ background: rgba(244,194,74,0.06);
+    border: 1px solid rgba(244,194,74,0.3); border-left: 3px solid var(--yellow);
+    padding: 20px 24px; margin-bottom: 16px; }
+  .callout.info{ background: rgba(107,192,123,0.06);
+    border-color: rgba(107,192,123,0.3); border-left-color: var(--green); }
+  .callout.teal{ background: rgba(20,184,166,0.07);
+    border-color: rgba(20,184,166,0.3); border-left-color: var(--teal); }
+  .callout.note{ background: rgba(110,168,255,0.06);
+    border-color: rgba(110,168,255,0.3); border-left-color: var(--blue); }
+  .callout-title{ font-family: var(--font-mono); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--yellow); margin-bottom: 8px; }
+  .callout.info .callout-title{ color: var(--green); }
+  .callout.teal .callout-title{ color: var(--teal); }
+  .callout.note .callout-title{ color: var(--blue); }
+  .callout p{ color: var(--text-soft); font-size: 14px; }
+
+  .migration-table{ width: 100%; border-collapse: collapse;
+    background: var(--bg-card); border: 1px solid var(--border); font-size: 13px; }
+  .migration-table th, .migration-table td{
+    padding: 14px 18px; text-align: left;
+    border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  .migration-table th{ background: var(--bg-soft); color: var(--teal);
+    font-weight: 500; text-transform: uppercase;
+    font-size: 11px; letter-spacing: 0.1em; }
+  .migration-table .field{ color: var(--cyan); font-family: var(--font-mono); }
+  .migration-table .status-keep{ color: var(--green); }
+  .migration-table .status-new{ color: var(--teal); }
+  .migration-table .status-dep{ color: var(--amber); }
+
+  footer{ margin-top: 96px; padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-mute); }
+
+  @media (max-width: 1000px){
+    .pipeline, .steps{ grid-template-columns: 1fr 1fr; }
+    .pipe-step.highlight{ transform: scale(1); }
+    .stat-grid{ grid-template-columns: 1fr 1fr; }
+    .upgrade-grid, .perf-grid, .sr-grid{ grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px){
+    .hero{ grid-template-columns: 1fr; gap: 32px; }
+    .hero::after{ display: none; }
+    .bicol{ grid-template-columns: 1fr; gap: 32px; }
+    .stat-grid{ grid-template-columns: 1fr; }
+    .pipeline, .steps{ grid-template-columns: 1fr; }
+    .safety-banner{ grid-template-columns: 1fr; gap: 12px; }
+    .wrap{ padding: 24px 20px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>DUNKIN' KSA · DATA SCRUBBING · v3.0 ARCHITECTURE</span>
+    </div>
+    <div class="meta">
+      <span>v3.0</span>
+      <span>SAFETY RULE</span>
+      <span>4 UPGRADES</span>
+      <span>±15% BLOCKING</span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-en">
+      <h1>Precision is<br>the new <em>default</em>.</h1>
+      <p class="lead">Senior-architect refactor closing the remaining v2 gaps. Strict normalization, Arabic-only character squashing, sorted-multiset emoji fingerprints, and ±15% length-tolerance blocking — all governed by a hard rule: the output text is never modified.</p>
+    </div>
+    <div class="hero-ar" dir="rtl" lang="ar">
+      <h1>الدقة هي<br>الإعداد <em>الافتراضي</em>.</h1>
+      <p class="lead">إعادة هيكلة من مهندس أوّل تسدّ الفجوات المتبقية من v2: تطبيع صارم، طيّ حروف بصيغة عربية حصراً، بصمة إيموجي مرتّبة بحساسية العدد، و«بلوكنغ» بنطاق طول ±١٥٪ — كلها محكومة بقاعدة سلامة صارمة: لا يُعدَّل النص المُخرج أبداً.</p>
+    </div>
+  </div>
+
+  <div class="safety-banner">
+    <span class="safety-badge">⚑ SAFETY RULE</span>
+    <p><strong>EN:</strong> Every transformation in v3 — normalization, squashing, emoji fingerprinting, sticker handling — happens <strong>only inside the dedup hash key</strong>. The cleaned DataFrame returned to the caller contains <strong>byte-identical</strong> text from the input. The downstream LLM sees raw user expression, not scrubber artifacts. v2's <code>sticker_strategy="replace"</code> mode is now deprecated for violating this rule.</p>
+    <p class="ar"><strong>ع:</strong> كل تحويل في v3 — التطبيع، الطيّ، بصمة الإيموجي، معالجة الملصقات — يحدث <strong>داخل مفتاح الإزالة فقط</strong>. الـDataFrame المُنظَّف الذي يُعاد إلى المستدعي يحتوي على نص <strong>متطابق بايتاً ببايت</strong> مع المُدخل. النموذج اللاحق يرى تعبير المستخدم الخام، لا آثار التنقية. وضع <code>sticker_strategy="replace"</code> من v2 صار مهجوراً لمخالفته هذه القاعدة.</p>
+  </div>
+
+  <div class="tags">
+    <span class="tag tag-teal">v3.0</span>
+    <span class="tag">strict normalization</span>
+    <span class="tag">arabic-only squash</span>
+    <span class="tag">sorted multiset emoji</span>
+    <span class="tag">±15% length blocking</span>
+    <span class="tag tag-green">output text untouched</span>
+    <span class="tag tag-green">PurityReport compatible</span>
+    <span class="tag tag-amber">2 params deprecated</span>
+  </div>
+
+  <!-- 1. THE 4 UPGRADES -->
+  <section style="margin-top:72px;">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>The four refinements <span class="ar" dir="rtl">/ التحسينات الأربعة</span></h2>
+    </div>
+
+    <div class="upgrade-grid">
+      <div class="upgrade-card" data-num="01">
+        <div class="uc-tag">change · hash key</div>
+        <div class="uc-title">Strict text normalization</div>
+        <div class="uc-title-ar" dir="rtl">تطبيع نصّي صارم</div>
+        <div class="uc-desc">All non-alphanumeric characters (except emojis) are replaced with a single space, then whitespace runs collapse. Punctuation variants of the same comment now hash identically — purely inside the dedup key.</div>
+        <div class="uc-desc-ar" dir="rtl">كل الحروف غير الأبجدية الرقمية (ما عدا الإيموجي) تُستبدَل بمسافة واحدة، ثم تنطوي المسافات المتتالية. كل تنويعات الترقيم لنفس التعليق تنتج بصمة هاش مطابقة — داخل مفتاح الإزالة فقط.</div>
+        <div class="uc-example">
+          <span class="neutral">"Coffee.Good"</span><span class="arrow">→</span><span class="after">"coffee good"</span><br>
+          <span class="neutral">"Coffee Good"</span><span class="arrow">→</span><span class="after">"coffee good"</span><br>
+          <span class="neutral">"Coffee...Good!!!"</span><span class="arrow">→</span><span class="after">"coffee good"</span><br>
+          <span style="color:var(--green);">→ all three collapse to one hash ✓</span>
+        </div>
+      </div>
+
+      <div class="upgrade-card" data-num="02">
+        <div class="uc-tag">change · arabic-only</div>
+        <div class="uc-title">Context-aware char squashing</div>
+        <div class="uc-title-ar" dir="rtl">طيّ حروف بصيغة عربية حصراً</div>
+        <div class="uc-desc">The 3+→2 rule now matches Arabic-script characters only. Latin terms and technical identifiers pass through unchanged — protecting "cooool", "AAA-1234", or English jargon from accidental data distortion.</div>
+        <div class="uc-desc-ar" dir="rtl">قاعدة طيّ ٣+ ← ٢ صارت تستهدف الحروف العربية حصراً. المصطلحات اللاتينية والمعرّفات التقنية تمرّ كما هي — مما يحمي "cooool" و"AAA-1234" والمصطلحات الإنجليزية من تشويه عرضي.</div>
+        <div class="uc-example">
+          <span class="ar-inline">لذيييييذ</span><span class="arrow">→</span><span class="after"><span class="ar-inline">لذييذ</span></span><span style="color:var(--text-mute);"> (Arabic: squashed ✓)</span><br>
+          cooool<span class="arrow">→</span><span class="before">cooool</span><span style="color:var(--text-mute);"> (Latin: preserved)</span><br>
+          AAA-1234<span class="arrow">→</span><span class="before">aaa 1234</span><span style="color:var(--text-mute);"> (lower + dash→space, A's intact)</span>
+        </div>
+      </div>
+
+      <div class="upgrade-card" data-num="03">
+        <div class="uc-tag">change · emoji semantics</div>
+        <div class="uc-title">Sorted multiset emoji fingerprint</div>
+        <div class="uc-title-ar" dir="rtl">بصمة إيموجي مرتّبة مع حساسية العدد</div>
+        <div class="uc-desc">The emoji fingerprint is now the sorted <em>multiset</em> of emojis (not a set). Order is ignored — "❤️🔥" matches "🔥❤️" — but counts matter: "❤️" and "❤️❤️" remain distinct.</div>
+        <div class="uc-desc-ar" dir="rtl">بصمة الإيموجي صارت متعدد العناصر المرتّب (لا مجموعة). الترتيب لا يهمّ — "❤️🔥" تطابق "🔥❤️" — لكنّ العدد يهمّ: "❤️" و"❤️❤️" تبقيان مختلفتين.</div>
+        <div class="uc-example">
+          "❤️🔥" <span class="arrow">vs</span> "🔥❤️"<br>
+          <span class="after">→ identical fingerprint (order ignored) ✓</span><br>
+          <br>
+          "❤️" <span class="arrow">vs</span> "❤️❤️"<br>
+          <span class="before">→ different fingerprints (counts matter)</span>
+        </div>
+      </div>
+
+      <div class="upgrade-card" data-num="04">
+        <div class="uc-tag">change · fuzzy performance</div>
+        <div class="uc-title">±15% length-tolerance blocking</div>
+        <div class="uc-title-ar" dir="rtl">بلوكنغ ±١٥٪ حسب الطول</div>
+        <div class="uc-desc">Fuzzy dedup now compares two comments only if their normalized lengths differ by ≤15% (relative). Soft, percentage-based window scales naturally vs. v2's fixed-integer bucketing. Tunable via <code>fuzzy_length_tolerance</code>.</div>
+        <div class="uc-desc-ar" dir="rtl">إزالة fuzzy تقارن تعليقَين فقط إذا كان فرق طولَيهما المُطبَّعَين ≤١٥٪ (نسبي). نافذة مرنة بالنسبة المئوية تتدرّج طبيعياً مقارنةً بـ«الدلاء» الثابتة في v2. تُضبط عبر <code>fuzzy_length_tolerance</code>.</div>
+        <div class="uc-example">
+          On 547 records:<br>
+          <span class="before">no blocking : 30,041 comparisons · 2.31s</span><br>
+          <span class="after">±15% blocked:  8,176 comparisons · 0.82s</span><br>
+          <span style="color:var(--teal);">→ 72.8% pruning · 2.8× faster</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="safety-rule-card">
+      <div class="sr-tag">⚑ THE SAFETY RULE (V3 INVARIANT)</div>
+      <div class="sr-title">The cleaned DataFrame is byte-identical to input.</div>
+      <div class="sr-title-ar" dir="rtl">الـDataFrame النظيف يطابق المُدخل بايتاً ببايت.</div>
+      <div class="sr-grid">
+        <p><strong>EN:</strong> Every normalization above happens inside <code>build_dedup_key()</code> or <code>normalize_arabic()</code> — both called only during hashing and similarity comparison. Filter steps drop rows but never rewrite them. The LLM training stage gets the raw user expression, with all of its emoji, punctuation, and stretched-character intent intact. This eliminates the class of bug where downstream models learn artifacts introduced by the cleaning layer.</p>
+        <p class="ar" dir="rtl"><strong>ع:</strong> كل تطبيع أعلاه يحدث داخل <code>build_dedup_key()</code> أو <code>normalize_arabic()</code> — وكلاهما يُستدعى فقط خلال الهاش والمقارنة. مراحل التصفية تُسقط صفوفاً لكنّها لا تعيد كتابتها أبداً. مرحلة تدريب الـLLM تحصل على تعبير المستخدم الخام بكل إيموجياته وعلامات ترقيمه ونيّة إطالة حروفه. هذا يقطع صنفاً كاملاً من العيوب يتعلّم فيه النموذج اللاحق آثاراً أضافتها طبقة التنقية.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PIPELINE -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>Pipeline placement <span class="ar" dir="rtl">/ الموقع في الخط</span></h2>
+    </div>
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-num">01</div>
+        <div class="pipe-title">Scrape</div>
+        <div class="pipe-ar">السحب</div>
+        <div class="pipe-note">raw 8 columns</div>
+      </div>
+      <div class="pipe-step highlight">
+        <div class="pipe-num">02 · v3 MODULE</div>
+        <div class="pipe-title">Scrub</div>
+        <div class="pipe-ar">التنقية</div>
+        <div class="pipe-note">filter only · no mutation</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">03</div>
+        <div class="pipe-title">Annotate</div>
+        <div class="pipe-ar">التوسيم</div>
+        <div class="pipe-note">humans / model</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">04</div>
+        <div class="pipe-title">Train</div>
+        <div class="pipe-ar">التدريب</div>
+        <div class="pipe-note">raw text in</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-num">05</div>
+        <div class="pipe-title">Infer</div>
+        <div class="pipe-ar">الاستدلال</div>
+        <div class="pipe-note">on new scrapes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. STAGES -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>The 5 stages (v3) <span class="ar" dir="rtl">/ المراحل الخمس</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step-card" data-num="01">
+        <div class="step-title">Empty</div>
+        <div class="step-title-ar" dir="rtl">فارغ</div>
+        <div class="step-desc">Null, NaN, or whitespace-only text.</div>
+        <div class="step-desc-ar" dir="rtl">نص فارغ أو مسافات فقط.</div>
+      </div>
+      <div class="step-card changed" data-num="02">
+        <div class="step-title">Sticker handling</div>
+        <div class="step-title-ar" dir="rtl">معالجة الملصقات</div>
+        <div class="step-desc">"keep" (default, no-op) or "drop". v2's "replace" is deprecated — text is never rewritten.</div>
+        <div class="step-desc-ar" dir="rtl">"keep" (افتراضي، بلا تأثير) أو "drop". الوضع "replace" من v2 صار مهجوراً — النص لا يُعدَّل أبداً.</div>
+      </div>
+      <div class="step-card" data-num="03">
+        <div class="step-title">Too short</div>
+        <div class="step-title-ar" dir="rtl">قصير جداً</div>
+        <div class="step-desc">Length below <code>min_length</code> (default 10).</div>
+        <div class="step-desc-ar" dir="rtl">الطول أقل من <code>min_length</code> (افتراضي ١٠).</div>
+      </div>
+      <div class="step-card" data-num="04">
+        <div class="step-title">Emoji only</div>
+        <div class="step-title-ar" dir="rtl">إيموجي فقط</div>
+        <div class="step-desc">No letter or digit in any script.</div>
+        <div class="step-desc-ar" dir="rtl">لا يحوي حرفاً ولا رقماً.</div>
+      </div>
+      <div class="step-card changed" data-num="05">
+        <div class="step-title">Dedup</div>
+        <div class="step-title-ar" dir="rtl">إزالة التكرار</div>
+        <div class="step-desc">Strict normalization + sorted multiset emoji + ±15% length blocking.</div>
+        <div class="step-desc-ar" dir="rtl">تطبيع صارم + إيموجي مرتّب + بلوكنغ ±١٥٪.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CONFIG -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>Configuration reference <span class="ar" dir="rtl">/ معاملات التهيئة</span></h2>
+    </div>
+    <table class="schema-table">
+      <thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">text_column</td><td>str</td><td class="default">"Comment"</td><td>Column holding the comment text</td></tr>
+        <tr><td class="col-name">min_length</td><td>int</td><td class="default">10</td><td>Drop rows shorter than this (after strip)</td></tr>
+        <tr><td class="col-name">dedup_strategy</td><td>str</td><td class="default">"normalized_hash"</td><td>exact · normalized_hash · fuzzy</td></tr>
+        <tr><td class="col-name">fuzzy_threshold</td><td>float</td><td class="default">90.0</td><td>Similarity score (0–100) above which two texts are duplicates</td></tr>
+        <tr><td class="col-name new-tag">sticker_strategy</td><td>str</td><td class="default">"keep"</td><td>keep (no-op) · drop (filter sticker-only rows). <em>Default changed from v2.</em></td></tr>
+        <tr><td class="col-name">sticker_placeholder</td><td>str</td><td class="default">"[VISUAL_STICKER]"</td><td>Retained for API back-compat — never written to output text in v3</td></tr>
+        <tr><td class="col-name">emoji_sensitive_dedup</td><td>bool</td><td class="default">True</td><td>Append sorted emoji multiset to hash key</td></tr>
+        <tr><td class="col-name new-tag">fuzzy_length_tolerance</td><td>float</td><td class="default">0.15</td><td>Max relative length difference to fuzzy-compare. ±15% by default.</td></tr>
+        <tr><td class="col-name deprecated">fuzzy_block_size</td><td>int?</td><td class="default">None</td><td>Accepted with warning, ignored — use fuzzy_length_tolerance</td></tr>
+        <tr><td class="col-name deprecated">fuzzy_block_neighbors</td><td>int?</td><td class="default">None</td><td>Accepted with warning, ignored — use fuzzy_length_tolerance</td></tr>
+        <tr><td class="col-name">sample_count</td><td>int</td><td class="default">5</td><td>Removed-text samples per category in the report</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5. DEMO -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <h2>v3 demo statistics <span class="ar" dir="rtl">/ إحصاءات تشغيل v3</span></h2>
+    </div>
+    <div class="bicol" style="margin-bottom:24px;">
+      <div class="col-en">
+        <div class="col-label">Setup</div>
+        <p>Same 547-row dirty corpus as v2 (500 clean + 47 contaminants). v3's strict normalization catches additional punctuation-variant duplicates, while length-tolerance blocking gives the fuzzy strategy a meaningful speedup at near-identical recall. Crucially: not one row's text has been mutated.</p>
+      </div>
+      <div class="col-ar" dir="rtl" lang="ar">
+        <div class="col-label">الإعداد</div>
+        <p>نفس مجموعة ٥٤٧ صفّاً المُلوَّثة من v2 (٥٠٠ نظيف + ٤٧ ملوّث). التطبيع الصارم في v3 يلتقط تكرارات إضافية من متغيّرات الترقيم، فيما يمنح «بلوكنغ» نطاق الطول استراتيجية fuzzy تسارعاً ملموساً مع استرجاع شبه مطابق. والأهم: لم يُعدَّل نص أي صفّ.</p>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Input · مُدخل</div>
+        <div class="stat-value">547</div>
+        <div class="stat-sub">500 clean + 47 noisy</div>
+      </div>
+      <div class="stat-card success">
+        <div class="stat-label">Output · مُخرج</div>
+        <div class="stat-value">437</div>
+        <div class="stat-sub">normalized_hash · emoji-sensitive</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label">Dups removed · تكرارات</div>
+        <div class="stat-value">87</div>
+        <div class="stat-sub">20.11% removal rate</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">Text mutated · نصّ مُعدَّل</div>
+        <div class="stat-value">0</div>
+        <div class="stat-sub">Safety Rule honored</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PERF -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <h2>Performance · ±15% blocking <span class="ar" dir="rtl">/ الأداء</span></h2>
+    </div>
+    <div class="perf-grid">
+      <div class="perf-card fast">
+        <span class="perf-tag">v3 default</span>
+        <div class="perf-name">fuzzy_length_tolerance = 0.15</div>
+        <div class="perf-rows">
+          <div class="perf-row"><span class="k">comparisons performed</span><span class="v hl">8,176</span></div>
+          <div class="perf-row"><span class="k">theoretical max (N·(N-1)/2)</span><span class="v">149,331</span></div>
+          <div class="perf-row"><span class="k">pruning rate</span><span class="v hl">94.5%</span></div>
+          <div class="perf-row"><span class="k">vs no blocking</span><span class="v hl">2.8× faster</span></div>
+          <div class="perf-row"><span class="k">elapsed</span><span class="v">0.82s</span></div>
+          <div class="perf-row"><span class="k">kept</span><span class="v">153</span></div>
+        </div>
+      </div>
+      <div class="perf-card slow">
+        <span class="perf-tag">no blocking</span>
+        <div class="perf-name">fuzzy_length_tolerance = 1.0</div>
+        <div class="perf-rows">
+          <div class="perf-row"><span class="k">comparisons performed</span><span class="v">30,041</span></div>
+          <div class="perf-row"><span class="k">theoretical max</span><span class="v">149,331</span></div>
+          <div class="perf-row"><span class="k">pruning rate</span><span class="v">79.9% (early-exit only)</span></div>
+          <div class="perf-row"><span class="k">vs blocking</span><span class="v">baseline</span></div>
+          <div class="perf-row"><span class="k">elapsed</span><span class="v">2.31s</span></div>
+          <div class="perf-row"><span class="k">kept</span><span class="v">149</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout teal" style="margin-top:24px;">
+      <div class="callout-title">⚑ The recall tradeoff</div>
+      <p><strong>EN:</strong> With ±15% blocking, 4 near-duplicates that differ in length by more than 15% are missed (153 kept vs 149 kept unbounded). This is the inherent cost of length-windowed blocking — typical for production data with short reactions vs. long rants. Raise <code>fuzzy_length_tolerance</code> (e.g. 0.30 = ±30%) to widen the window, or set it to 1.0 to disable blocking entirely.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> مع بلوكنغ ±١٥٪، ٤ تكرارات قريبة يفترقان في الطول بأكثر من ١٥٪ تفوّت (١٥٣ مُحتفَظ بها مقابل ١٤٩ بلا حدود). هذه تكلفة طبيعية لبلوكنغ نطاق الطول. ارفع <code>fuzzy_length_tolerance</code> (مثل ٠٫٣٠ = ±٣٠٪) لتوسيع النافذة، أو اضبطها على ١٫٠ لإيقاف البلوكنغ.</p>
+    </div>
+  </section>
+
+  <!-- 7. PURITYREPORT COMPAT -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <h2>PurityReport — full back-compat <span class="ar" dir="rtl">/ توافق تقرير الصفاء</span></h2>
+    </div>
+    <div class="bicol" style="margin-bottom:24px;">
+      <div class="col-en">
+        <p>Every field from v1 and v2 is preserved with the same name and type. v3 adds one diagnostic field: <code>fuzzy_comparisons_performed</code>. Any v1 or v2 caller that reads PurityReport keeps working without changes.</p>
+      </div>
+      <div class="col-ar" dir="rtl" lang="ar">
+        <p>كل حقل من v1 وv2 محفوظ بنفس الاسم والنوع. v3 يُضيف حقلاً تشخيصياً واحداً: <code>fuzzy_comparisons_performed</code>. أي مستدعٍ من v1 أو v2 يستمر بالعمل دون تعديل.</p>
+      </div>
+    </div>
+    <table class="migration-table">
+      <thead>
+        <tr><th>Field</th><th>v1</th><th>v2</th><th>v3</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="field">input_records · output_records</td><td>✓</td><td>✓</td><td>✓</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">removed_empty · removed_too_short · removed_emoji_only</td><td>✓</td><td>✓</td><td>✓</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">removed_sticker_placeholder</td><td>✓</td><td>✓</td><td>✓ (when sticker_strategy="drop")</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">removed_duplicates · total_removed · removal_rate</td><td>✓</td><td>✓</td><td>✓</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">dedup_strategy · fuzzy_backend · config · samples_removed</td><td>✓</td><td>✓</td><td>✓</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">stickers_replaced</td><td>—</td><td>✓</td><td>✓ (always 0 in v3)</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">dedup_emoji_sensitive</td><td>—</td><td>✓</td><td>✓</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field">fuzzy_blocks_used</td><td>—</td><td>✓</td><td>✓ (always 0 in v3)</td><td class="status-keep">preserved</td></tr>
+        <tr><td class="field"><strong>fuzzy_comparisons_performed</strong></td><td>—</td><td>—</td><td>✓</td><td class="status-new">NEW v3</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 8. USAGE -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">08</span>
+      <h2>Usage <span class="ar" dir="rtl">/ الاستخدام</span></h2>
+    </div>
+
+    <div class="code-caption">v3 defaults · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">الإعدادات الافتراضية</span></div>
+<pre class="code"><span class="kw">from</span> data_scrubbing <span class="kw">import</span> CommentScrubber
+
+scrubber = <span class="fn">CommentScrubber</span>()                       <span class="com"># <span class="ar-comment">كل ترقيات v3 مفعّلة</span></span>
+clean, report = scrubber.<span class="fn">clean</span>(raw_df)
+
+<span class="com"># <span class="ar-comment">قاعدة السلامة: نص المُخرج مطابق للمُدخل تماماً</span></span>
+<span class="fn">print</span>(report.fuzzy_comparisons_performed)         <span class="com"># <span class="ar-comment">حقل v3 جديد</span></span></pre>
+
+    <div class="code-caption" style="margin-top:24px;">Tune v3 parameters · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">ضبط الإعدادات</span></div>
+<pre class="code">scrubber = <span class="fn">CommentScrubber</span>(
+    dedup_strategy=<span class="str">"fuzzy"</span>,
+    fuzzy_threshold=<span class="num">90</span>,
+    fuzzy_length_tolerance=<span class="num">0.15</span>,        <span class="com"># <span class="ar-comment">±١٥٪ نطاق الطول</span></span>
+    sticker_strategy=<span class="str">"drop"</span>,             <span class="com"># <span class="ar-comment">أو "keep" (الافتراضي)</span></span>
+    emoji_sensitive_dedup=<span class="kw">True</span>,
+)</pre>
+
+    <div class="code-caption" style="margin-top:24px;">v2 callers · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">مستدعو v2</span></div>
+<pre class="code"><span class="com"># <span class="ar-comment">يعمل، لكن يصدر تحذيرات إهمال</span></span>
+scrubber = <span class="fn">CommentScrubber</span>(
+    sticker_strategy=<span class="str">"replace"</span>,            <span class="com"># <span class="ar-comment">⚠ مهجور → يتحوّل إلى "keep"</span></span>
+    fuzzy_block_size=<span class="num">10</span>,                  <span class="com"># <span class="ar-comment">⚠ مهجور → يُتجاهَل</span></span>
+    fuzzy_block_neighbors=<span class="num">1</span>,              <span class="com"># <span class="ar-comment">⚠ مهجور → يُتجاهَل</span></span>
+)
+<span class="com"># DeprecationWarning: sticker_strategy='replace' is deprecated in v3 ...</span>
+<span class="com"># DeprecationWarning: fuzzy_block_size and fuzzy_block_neighbors are deprecated ...</span></pre>
+  </section>
+
+  <!-- 9. CAVEATS -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">09</span>
+      <h2>Caveats &amp; notes <span class="ar" dir="rtl">/ تحفظات وملاحظات</span></h2>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-title">✓ Output text is byte-identical to input</div>
+      <p><strong>EN:</strong> The single most important v3 property: every row that survives the filter steps is returned with its original text untouched. Verify in your own pipeline with: <code>assert (raw_df['Comment'][clean_df.index] == clean_df['Comment']).all()</code> after a clean run. This is the foundation for trustworthy LLM training downstream.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> أهم خاصّية في v3: كل صفّ ينجو من مراحل التصفية يُعاد بنصّه الأصلي دون تعديل. تحقّق في خطّك بـ: <code>assert (raw_df['Comment'][clean_df.index] == clean_df['Comment']).all()</code>. هذا هو الأساس لتدريب LLM موثوق لاحقاً.</p>
+    </div>
+
+    <div class="callout teal">
+      <div class="callout-title">⚑ Behavior change: sticker default flipped</div>
+      <p><strong>EN:</strong> v3 default <code>sticker_strategy="keep"</code> means sticker rows are preserved and untouched. v2's <code>"replace"</code> default mutated text, which conflicts with the Safety Rule. If you need the legacy "drop sticker-only rows" filtering, pass <code>sticker_strategy="drop"</code> explicitly.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> الافتراضي الجديد <code>sticker_strategy="keep"</code> يعني الإبقاء على صفوف الملصقات بنصّها الأصلي. الافتراضي القديم <code>"replace"</code> في v2 كان يعدّل النص، وهو ما يتعارض مع قاعدة السلامة. إن أردت سلوك الإسقاط القديم، مرِّر <code>sticker_strategy="drop"</code> صراحةً.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">⚠ Length blocking can miss length-disparate paraphrases</div>
+      <p><strong>EN:</strong> Two paraphrases of the same meaning that differ in length by more than 15% (e.g., a one-word reaction vs. a multi-sentence rant) won't be compared by default. Raise <code>fuzzy_length_tolerance</code> if you suspect this; the tradeoff is more comparisons (slower).</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> تعليقان بنفس المعنى لكن يفترقان بأكثر من ١٥٪ في الطول (ردّ من كلمة واحدة مقابل تعليق من عدّة جمل) لن يُقارَنا افتراضياً. ارفع <code>fuzzy_length_tolerance</code> إن كان هذا متوقّعاً، على حساب مزيد من المقارنات.</p>
+    </div>
+
+    <div class="callout note">
+      <div class="callout-title">ℹ Optional speed boost</div>
+      <p><strong>EN:</strong> Install <code>pip install rapidfuzz</code> and the fuzzy backend will auto-upgrade — 10–50× faster than stdlib <code>difflib</code>. v3 detects this at import time, no config change needed.</p>
+      <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> تثبيت <code>pip install rapidfuzz</code> يُسرّع استراتيجية fuzzy تلقائياً (١٠–٥٠× أسرع من <code>difflib</code> القياسية). v3 يكتشف ذلك عند الاستيراد بدون تعديل.</p>
+    </div>
+  </section>
+
+  <!-- 10. DELIVERABLES -->
+  <section>
+    <div class="section-head">
+      <span class="section-num">10</span>
+      <h2>Deliverables <span class="ar" dir="rtl">/ المسلَّمات</span></h2>
+    </div>
+    <table class="schema-table">
+      <thead><tr><th>File</th><th>State</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="col-name">data_scrubbing.py</td><td style="color:var(--teal);">UPDATED → v3.0</td><td>4 architecture upgrades + Safety Rule, PurityReport backward-compatible with v1/v2</td></tr>
+        <tr><td class="col-name">scrubbing_report.html</td><td style="color:var(--teal);">UPDATED → v3.0</td><td>This document</td></tr>
+        <tr><td class="col-name">dunkin_data_generator.py</td><td style="color:var(--green);">untouched</td><td>v2 generator from earlier turn</td></tr>
+        <tr><td class="col-name">example_ml_usage.py</td><td style="color:var(--green);">untouched</td><td>ML pipeline demo</td></tr>
+        <tr><td class="col-name">example_scrubbing.py</td><td style="color:var(--green);">untouched</td><td>Runs against v3 scrubber and prints new numbers automatically</td></tr>
+        <tr><td class="col-name">report.html</td><td style="color:var(--green);">untouched</td><td>Generator's bilingual report</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <span>DUNKIN' KSA · DATA SCRUBBING v3.0 · ARCHITECTURE</span>
+    <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">٤ ترقيات · قاعدة سلامة · توافق كامل · ٢٠٢٦</span>
+  </footer>
+
+</div>
+</body>
+</html>

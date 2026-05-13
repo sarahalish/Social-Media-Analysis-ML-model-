@@ -1,0 +1,66 @@
+بما أن نظام الويندوز لا يدعم أوامر `make` بشكل تلقائي، إليك القائمة الكاملة للأوامر البديلة التي يمكنك كتابتها مباشرة في الـ Terminal (PowerShell) لتنفيذ مهام المشروع:
+
+### 1. التثبيت والتهيئة (Setup)
+
+| المهمة | الأمر البديل في Windows |
+| --- | --- |
+| **تثبيت المكتبات** | `pip install -r requirements.txt` |
+| **تهيئة نظام التوثيق (Bootstrap)** | `py intent_engine.py --generate-checksums` |
+| **تجهيز جداول البيانات (Schema)** | `py analytics_utils.py --ensure-schema` |
+| **حقن بيانات تجريبية (Seed)** | `py analytics_utils.py --seed-demo` |
+
+---
+
+### 2. تشغيل لوحات التحكم (Dashboards)
+
+| المهمة | الأمر البديل في Windows |
+| --- | --- |
+| **لوحة المعايرة (Calibration)** | `py -m streamlit run run_dashboard.py` |
+| **لوحة ذكاء الأعمال (Executive BI)** | `py -m streamlit run bi_dashboard.py` |
+
+---
+
+### 3. العمليات المتقدمة (Operations)
+
+| المهمة | الأمر البديل في Windows |
+| --- | --- |
+| **تحديث ملخص البيانات** | `py analytics_utils.py --refresh-summary` |
+| **تصدير البيانات المراجعة** | `py export_for_retraining.py` |
+| **تشغيل جميع الاختبارات** | `pytest` |
+
+---
+
+### 4. التنظيف (Cleaning)
+
+في ويندوز، التنظيف يتم عادة بحذف المجلدات يدوياً أو عبر هذه الأوامر:
+
+* **لحذف الكاش (Clean):**
+```powershell
+Get-ChildItem -Path . -Include __pycache__, .pytest_cache -Recurse | Remove-Item -Recurse -Force
+
+```
+
+
+* **لحذف قاعدة البيانات (Clean Data):**
+```powershell
+Remove-Item data/predictions.db -ErrorAction SilentlyContinue
+
+```
+
+
+
+---
+
+### ملاحظات هامة لكِ كمهندسة:
+
+1. **استخدام `py` أو `python`:** في جهازك، لاحظنا أن `py` يعمل بشكل أفضل، لذا اعتمديه في بداية كل أمر.
+2. **بصمة الأمان:** تذكري أنه في كل مرة تقومين فيها بإعادة تدريب النموذج (`train_model.py`)، يجب عليكِ تشغيل أمر **Bootstrap** مجدداً لتحديث ملف `checksums.json` وإلا سيرفض المحرك العمل لدواعي أمنية.
+3. **ترتيب التشغيل:** الترتيب المثالي لتبدئي العمل الآن هو:
+* `install` (مرة واحدة)
+* `bootstrap` (مرة واحدة)
+* `seed` (للحصول على بيانات)
+* `run-bi` (لرؤية النتائج)
+
+
+
+**أي من هذه الأوامر تودين تجربته الآن؟**

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dunkin' KSA — Intelligence Core v1.1 · Hardening Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500;600&family=Reem+Kufi:wght@500;700&family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0C0816; --bg-card:#16101F; --bg-soft:#1F1729;
+  --border:#2A2138; --border-2:#382C49;
+  --text:#F4ECFE; --text-soft:#C9BCDB; --text-mute:#8678A0;
+  --violet:#A855F7; --violet-soft:#C084FC;
+  --magenta:#E11383; --pink-soft:#FF4DA6;
+  --amber:#F59E0B; --orange:#FF6E1B;
+  --green:#6BC07B; --red:#E55454; --yellow:#F4C24A; --blue:#6EA8FF;
+  --cream:#FFD9B4;
+  --font-en-display:"Fraunces",Georgia,serif;
+  --font-en-body:"DM Sans",system-ui,sans-serif;
+  --font-ar-display:"Reem Kufi","Cairo",sans-serif;
+  --font-ar-body:"Cairo",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-en-body);font-size:16px;line-height:1.6;
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 90% 0%,rgba(168,85,247,.14),transparent 60%),
+    radial-gradient(ellipse 70% 50% at 10% 100%,rgba(225,19,131,.10),transparent 60%);
+  background-attachment:fixed;
+}
+.wrap{position:relative;z-index:2;max-width:1280px;margin:0 auto;padding:48px 32px 96px;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:32px;border-bottom:1px solid var(--border);margin-bottom:56px;}
+.brand{display:flex;align-items:center;gap:12px;
+  font-family:var(--font-mono);font-size:13px;color:var(--text-soft);letter-spacing:.05em;}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--violet);box-shadow:0 0 12px var(--violet);}
+.meta{font-family:var(--font-mono);font-size:12px;color:var(--text-mute);text-align:right;}
+.meta span+span{margin-left:18px;padding-left:18px;border-left:1px solid var(--border-2);}
+
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end;margin-bottom:32px;position:relative;}
+.hero::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border);transform:translateX(-50%);}
+.hero-en h1{font-family:var(--font-en-display);font-weight:300;font-size:clamp(40px,5.2vw,72px);line-height:.95;letter-spacing:-.02em;margin-bottom:24px;}
+.hero-en h1 em{font-style:italic;font-weight:800;color:var(--violet);font-variation-settings:"opsz" 144;}
+.hero-en .lead{font-size:17px;color:var(--text-soft);max-width:42ch;}
+.hero-ar{direction:rtl;text-align:right;font-family:var(--font-ar-body);}
+.hero-ar h1{font-family:var(--font-ar-display);font-weight:700;font-size:clamp(34px,4.8vw,60px);line-height:1.15;margin-bottom:24px;}
+.hero-ar h1 em{font-style:normal;color:var(--magenta);}
+.hero-ar .lead{font-size:17px;color:var(--text-soft);max-width:42ch;}
+
+.compat-banner{background:linear-gradient(90deg,rgba(107,192,123,.10),rgba(168,85,247,.05));
+  border:1px solid rgba(107,192,123,.32);padding:24px 28px;margin:48px 0;
+  display:grid;grid-template-columns:auto 1fr 1fr;gap:24px;align-items:center;}
+.compat-badge{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--green);border:1px solid var(--green);padding:4px 10px;border-radius:4px;white-space:nowrap;}
+.compat-banner p{font-size:14px;color:var(--text-soft);}
+.compat-banner .ar{direction:rtl;font-family:var(--font-ar-body);text-align:right;}
+.compat-banner strong{color:var(--green);}
+
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0;}
+.tag{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  padding:6px 12px;border:1px solid var(--border-2);border-radius:999px;
+  color:var(--text-soft);background:var(--bg-card);}
+.tag-violet{border-color:var(--violet);color:var(--violet);}
+.tag-green{border-color:var(--green);color:var(--green);}
+.tag-amber{border-color:var(--amber);color:var(--amber);}
+
+section{margin-bottom:72px;scroll-margin-top:24px;}
+.section-head{display:flex;align-items:baseline;gap:16px;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.section-num{font-family:var(--font-mono);font-size:12px;color:var(--violet);letter-spacing:.1em;}
+.section-head h2{font-family:var(--font-en-display);font-weight:400;font-size:clamp(28px,3vw,40px);letter-spacing:-.01em;flex:1;}
+.section-head h2 .ar{font-family:var(--font-ar-display);color:var(--text-mute);font-size:.7em;margin-left:16px;}
+
+.bicol{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;}
+.col-en p,.col-ar p{margin-bottom:1em;color:var(--text-soft);}
+.col-en p:last-child,.col-ar p:last-child{margin-bottom:0;}
+.col-ar{direction:rtl;text-align:right;font-family:var(--font-ar-body);font-size:16px;}
+.col-label{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--text-mute);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.col-label::before{content:"";width:20px;height:1px;background:var(--violet);}
+.col-ar .col-label::before{background:var(--magenta);}
+code{font-family:var(--font-mono);color:var(--cream);font-size:.9em;}
+
+/* THE THREE FIX CARDS */
+.fix-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;}
+.fix-card{background:var(--bg-card);border:1px solid var(--border);padding:28px;position:relative;overflow:hidden;border-left:3px solid var(--violet);}
+.fix-card::before{
+  content:attr(data-num);position:absolute;top:18px;right:22px;
+  font-family:var(--font-en-display);font-size:48px;font-weight:300;
+  color:var(--bg-soft);line-height:1;pointer-events:none;
+}
+.fc-tag{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--violet);margin-bottom:12px;}
+.fc-title{font-family:var(--font-en-display);font-size:22px;margin-bottom:4px;line-height:1.2;}
+.fc-title-ar{font-family:var(--font-ar-display);font-size:16px;color:var(--text-mute);margin-bottom:16px;}
+.fc-desc{font-size:13px;color:var(--text-soft);line-height:1.6;margin-bottom:12px;}
+.fc-desc-ar{font-family:var(--font-ar-body);direction:rtl;text-align:right;font-size:13px;color:var(--text-mute);line-height:1.7;}
+
+/* PRIORITY LADDER */
+.priority-ladder{margin-top:24px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+.pri-step{background:var(--bg-card);border:1px solid var(--border);padding:18px 12px;text-align:center;position:relative;}
+.pri-step.p1{border-color:var(--red);}
+.pri-step.p2{border-color:var(--orange);}
+.pri-step.p3{border-color:var(--amber);}
+.pri-step.p4{border-color:var(--yellow);}
+.pri-step.p5{border-color:var(--blue);}
+.pri-step.p6{border-color:var(--green);}
+.pri-num{font-family:var(--font-mono);font-size:11px;color:var(--violet-soft);letter-spacing:.1em;margin-bottom:6px;}
+.pri-name{font-family:var(--font-en-display);font-size:18px;margin-bottom:2px;}
+.pri-step.p1 .pri-name{color:var(--red);}
+.pri-step.p2 .pri-name{color:var(--orange);}
+.pri-step.p3 .pri-name{color:var(--amber);}
+.pri-step.p4 .pri-name{color:var(--yellow);}
+.pri-step.p5 .pri-name{color:var(--blue);}
+.pri-step.p6 .pri-name{color:var(--green);}
+.pri-ar{font-family:var(--font-ar-body);direction:rtl;font-size:12px;color:var(--text-mute);margin-bottom:6px;}
+.pri-note{font-family:var(--font-mono);font-size:10px;color:var(--text-mute);}
+
+/* CODE BLOCKS */
+.code{background:#08060E;border:1px solid var(--border);border-left:3px solid var(--violet);
+  padding:24px 28px;font-family:var(--font-mono);font-size:13px;line-height:1.7;color:var(--text-soft);
+  overflow-x:auto;margin-bottom:16px;white-space:pre;}
+.code .kw{color:var(--pink-soft);}
+.code .str{color:var(--cream);}
+.code .num{color:var(--amber);}
+.code .com{color:var(--text-mute);font-style:italic;}
+.code .fn{color:var(--yellow);}
+.code .ar-comment{font-family:var(--font-ar-body);direction:rtl;display:inline-block;}
+.code .hl{background:rgba(168,85,247,.18);color:var(--violet-soft);padding:2px 4px;border-radius:3px;}
+.code-caption{font-family:var(--font-mono);font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+
+/* BEFORE/AFTER */
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+.diff-card{background:var(--bg-card);border:1px solid var(--border);padding:24px;position:relative;}
+.diff-card.before{border-left:3px solid var(--text-mute);}
+.diff-card.after{border-left:3px solid var(--green);}
+.diff-tag{position:absolute;top:-10px;left:24px;font-family:var(--font-mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:.1em;padding:4px 10px;background:var(--bg);border-radius:3px;}
+.diff-card.before .diff-tag{color:var(--text-mute);border:1px solid var(--text-mute);}
+.diff-card.after .diff-tag{color:var(--green);border:1px solid var(--green);}
+.diff-name{font-family:var(--font-mono);font-size:13px;color:var(--cream);margin:8px 0 12px;}
+.diff-code{font-family:var(--font-mono);font-size:12px;color:var(--text-soft);line-height:1.55;white-space:pre-wrap;}
+.diff-code .kw{color:var(--pink-soft);}
+.diff-code .com{color:var(--text-mute);font-style:italic;}
+.diff-code .hl-red{background:rgba(229,84,84,.15);color:var(--red);padding:1px 4px;border-radius:2px;}
+.diff-code .hl-green{background:rgba(107,192,123,.15);color:var(--green);padding:1px 4px;border-radius:2px;}
+
+/* CALLOUTS */
+.callout{background:rgba(244,194,74,.06);border:1px solid rgba(244,194,74,.3);border-left:3px solid var(--yellow);padding:20px 24px;margin-bottom:16px;}
+.callout.violet{background:rgba(168,85,247,.06);border-color:rgba(168,85,247,.3);border-left-color:var(--violet);}
+.callout.info{background:rgba(107,192,123,.06);border-color:rgba(107,192,123,.3);border-left-color:var(--green);}
+.callout.note{background:rgba(110,168,255,.06);border-color:rgba(110,168,255,.3);border-left-color:var(--blue);}
+.callout-title{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--yellow);margin-bottom:8px;}
+.callout.violet .callout-title{color:var(--violet);}
+.callout.info .callout-title{color:var(--green);}
+.callout.note .callout-title{color:var(--blue);}
+.callout p{color:var(--text-soft);font-size:14px;}
+
+/* TABLES */
+.schema-table{width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);font-family:var(--font-mono);font-size:13px;}
+.schema-table th,.schema-table td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top;}
+.schema-table th{background:var(--bg-soft);color:var(--violet);font-weight:500;text-transform:uppercase;font-size:11px;letter-spacing:.1em;}
+.schema-table td.col-name{color:var(--magenta);}
+.schema-table tr:last-child td{border-bottom:none;}
+
+/* TEST RESULT GRID */
+.test-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:16px;}
+.test-row{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid var(--green);
+  padding:14px 20px;display:grid;grid-template-columns:80px 1fr auto;gap:16px;align-items:center;
+  font-family:var(--font-mono);font-size:12px;}
+.test-row.fail{border-left-color:var(--red);}
+.test-label{color:var(--green);font-weight:600;}
+.test-row.fail .test-label{color:var(--red);}
+.test-desc{color:var(--text-soft);}
+.test-result{color:var(--cream);}
+
+footer{margin-top:96px;padding-top:32px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:12px;color:var(--text-mute);}
+
+@media (max-width:1000px){
+  .priority-ladder{grid-template-columns:repeat(3,1fr);}
+  .fix-grid{grid-template-columns:1fr;}
+  .diff-grid{grid-template-columns:1fr;}
+}
+@media (max-width:700px){
+  .hero{grid-template-columns:1fr;gap:32px;}.hero::after{display:none;}
+  .bicol{grid-template-columns:1fr;gap:32px;}
+  .priority-ladder{grid-template-columns:1fr 1fr;}
+  .compat-banner{grid-template-columns:1fr;gap:12px;}.wrap{padding:24px 20px 64px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div class="brand"><span class="brand-dot"></span><span>DUNKIN' KSA · INTELLIGENCE CORE · v1.1 HARDENING</span></div>
+  <div class="meta"><span>v1.1</span><span>3 FIXES</span><span>SCHEMA IDENTICAL</span><span>DASHBOARD SAFE</span></div>
+</div>
+
+<div class="hero">
+  <div class="hero-en">
+    <h1>Three engineering<br><em>vulnerabilities</em> closed.</h1>
+    <p class="lead">A senior-engineer hardening pass on the Intelligence Core annotation layer. LLM-prose-resistant JSON extraction, scan-all multi-intent priority resolution, and OOM-safe batch chunking — all delivered without changing a single byte of the JSON schema the dashboard depends on.</p>
+  </div>
+  <div class="hero-ar" dir="rtl" lang="ar">
+    <h1>ثلاث ثغرات<br>هندسيّة <em>مغلقة</em>.</h1>
+    <p class="lead">جولة تصليب من مهندس أوّل على طبقة التوسيم. استخراج JSON مقاوم لنثر الـLLM، وحلّ تعدّد النوايا بالمسح الشامل والأولويّة، وتقسيم الدُفعات الآمن من نفاد الذاكرة — كلّ ذلك دون تغيير بايت واحد من مخطّط الـJSON الذي تعتمد عليه لوحة المعلومات.</p>
+  </div>
+</div>
+
+<div class="compat-banner">
+  <span class="compat-badge">✓ DASHBOARD COMPATIBLE</span>
+  <p><strong>EN:</strong> The output JSON schema is <strong>byte-identical</strong> to v1.0. Every record still has the same four top-level keys (<code>comment_id</code>, <code>metadata</code>, <code>analysis</code>, <code>confidence_score</code>) with the same shapes and value types. The new mixed-intent signal lives on the analyzer as a <strong>side-channel</strong> (<code>analyzer.mixed_intent_ids()</code>), not in the JSON. Dashboard contracts are safe.</p>
+  <p class="ar"><strong>ع:</strong> مخطّط JSON المُخرج <strong>متطابق بايتاً ببايت</strong> مع v1.0. كل سجل يحتوي على نفس المفاتيح الأربعة (<code>comment_id</code>، <code>metadata</code>، <code>analysis</code>، <code>confidence_score</code>) بنفس الأشكال والأنواع. إشارة تعدّد النوايا الجديدة موجودة على المحلّل كـ<strong>قناة جانبيّة</strong> (<code>analyzer.mixed_intent_ids()</code>) لا في الـJSON. عقد لوحة المعلومات آمن.</p>
+</div>
+
+<div class="tags">
+  <span class="tag tag-violet">v1.1</span>
+  <span class="tag">regex JSON extraction</span>
+  <span class="tag">multi-intent priority</span>
+  <span class="tag">chunk_size=10</span>
+  <span class="tag tag-green">schema identical</span>
+  <span class="tag tag-amber">mixed-intent side-channel</span>
+</div>
+
+<!-- 1. THE THREE FIXES -->
+<section style="margin-top:72px;">
+  <div class="section-head"><span class="section-num">01</span><h2>The three vulnerabilities fixed <span class="ar" dir="rtl">/ الثغرات الثلاث المُعالَجة</span></h2></div>
+
+  <div class="fix-grid">
+    <div class="fix-card" data-num="01">
+      <div class="fc-tag">vulnerability · LLM prose</div>
+      <div class="fc-title">Regex-based JSON extraction</div>
+      <div class="fc-title-ar" dir="rtl">استخراج JSON بالـRegex</div>
+      <div class="fc-desc">A compiled regex (<code>\{.*\}</code> with DOTALL) finds the JSON block from the first <code>{</code> to the last <code>}</code>. Conversational preambles, postambles, and Markdown code fences from HF instruction models are ignored.</div>
+      <div class="fc-desc-ar" dir="rtl">Regex مُجمَّع (<code>\{.*\}</code> مع DOTALL) يلتقط كتلة JSON من أول <code>{</code> إلى آخر <code>}</code>. الديباجات والخواتيم وأكواد Markdown التي تضيفها نماذج هاجينج فيس يتمّ تجاهلها.</div>
+    </div>
+    <div class="fix-card" data-num="02">
+      <div class="fc-tag">vulnerability · multi-intent</div>
+      <div class="fc-title">Scan-all + business priority</div>
+      <div class="fc-title-ar" dir="rtl">المسح الشامل + أولويّة العمل</div>
+      <div class="fc-desc">The classifier no longer stops at the first match. It scans all six intent labels, then selects the highest-priority one (Sarcasm > Complaint > Job_Request > Suggestion > Inquiry > Praise). Multi-match comments are tracked as Mixed.</div>
+      <div class="fc-desc-ar" dir="rtl">المُصنِّف لم يعد يتوقّف عند أوّل تطابق. يمسح النيّات الستّ جميعها، ثم يختار الأعلى أولويّة (تهكّم > شكوى > وظيفة > اقتراح > استفسار > مدح). التعليقات متعدّدة المطابقات تُوسَم كـ«مختلطة».</div>
+    </div>
+    <div class="fix-card" data-num="03">
+      <div class="fc-tag">vulnerability · OOM</div>
+      <div class="fc-title">Batch chunking (memory guard)</div>
+      <div class="fc-title-ar" dir="rtl">تقسيم الدُفعات (حارس الذاكرة)</div>
+      <div class="fc-desc">When an LLM backend is set, <code>analyze_batch()</code> processes the DataFrame in chunks of 10 (configurable) with <code>gc.collect()</code> between chunks. Bounds memory growth and respects HF context-window limits.</div>
+      <div class="fc-desc-ar" dir="rtl">عند تفعيل خلفيّة LLM، يُعالِج <code>analyze_batch()</code> الـDataFrame بدُفعات من ١٠ (قابل للضبط) مع <code>gc.collect()</code> بين الدُفعات. يحدّ من نمو الذاكرة ويحترم سعة سياق نماذج HF.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. FIX 1 DEEP DIVE -->
+<section>
+  <div class="section-head"><span class="section-num">02</span><h2>Fix #1 · LLM prose hardening <span class="ar" dir="rtl">/ التصليب ضد نثر الـLLM</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <div class="col-label">What broke</div>
+      <p>Hugging Face instruction-tuned models — Qwen, Llama-3, AceGPT, Jais — frequently emit pleasantries before or after the JSON: <em>"Sure, here's the analysis: { ... } Hope this helps!"</em>. The v1.0 parser used <code>str.find('{')</code> / <code>str.rfind('}')</code>, which was correct in spirit but easy to mis-read and not robust against odd edge cases.</p>
+      <p>v1.1 replaces this with a single compiled regex, <code>_LLM_JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)</code>. The DOTALL flag makes <code>.</code> match newlines, so the JSON can span multiple lines. The match is greedy, so it grabs from the first <code>{</code> all the way to the last <code>}</code> — exactly the contract specified.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <div class="col-label">ما الذي كان يحدث</div>
+      <p>نماذج هاجينج فيس المُعدَّلة على التعليمات — Qwen وLlama-3 وAceGPT وJais — غالباً ما تُضيف ديباجات قبل أو بعد الـJSON: <em>«بالتأكيد، إليك التحليل: { ... } آمل أن يساعد!»</em>. مُحلِّل v1.0 كان يستخدم <code>str.find('{')</code> و<code>str.rfind('}')</code>، صحيح في الفكرة لكنّه أقل وضوحاً.</p>
+      <p>v1.1 يستبدله بـRegex مُجمَّع واحد: <code>_LLM_JSON_OBJECT_RE = re.compile(r"\{.*\}", flags=re.DOTALL)</code>. علم DOTALL يجعل <code>.</code> يطابق الأسطر الجديدة، فيستطيع الـJSON أن يمتدّ على أسطر متعدّدة. المطابقة جشعة، فتلتقط من أوّل <code>{</code> حتى آخر <code>}</code> — بالضبط كما طُلب في العقد.</p>
+    </div>
+  </div>
+
+  <div class="diff-grid">
+    <div class="diff-card before">
+      <span class="diff-tag">v1.0 · before</span>
+      <div class="diff-name">parse_llm_output (string scan)</div>
+<pre class="diff-code">cleaned = raw.strip()
+start = <span class="hl-red">cleaned.find("{")</span>
+end   = <span class="hl-red">cleaned.rfind("}")</span>
+<span class="kw">if</span> start == -1 <span class="kw">or</span> end == -1 <span class="kw">or</span> end &lt;= start:
+    <span class="kw">return</span> _default_record(fallback_cid)
+<span class="kw">try</span>:
+    parsed = json.loads(cleaned[start:end+1])
+<span class="com"># <span class="ar-comment">يعمل، لكن ليس Regex-based كما طُلب</span></span></pre>
+    </div>
+    <div class="diff-card after">
+      <span class="diff-tag">v1.1 · after</span>
+      <div class="diff-name">parse_llm_output (regex extraction)</div>
+<pre class="diff-code"><span class="com"># Compiled once at module load</span>
+_LLM_JSON_OBJECT_RE = re.compile(
+    r"\{.*\}", flags=re.DOTALL
+)
+
+<span class="com"># In the function:</span>
+match = <span class="hl-green">_LLM_JSON_OBJECT_RE.search(cleaned)</span>
+<span class="kw">if</span> match <span class="kw">is None</span>:
+    <span class="kw">return</span> _default_record(fallback_cid)
+<span class="kw">try</span>:
+    parsed = json.loads(match.group(0))</pre>
+    </div>
+  </div>
+
+  <h3 style="margin-top:32px;margin-bottom:12px;font-family:var(--font-en-display);font-weight:400;font-size:20px;">Verification — five edge cases <span style="font-family:var(--font-ar-display);color:var(--text-mute);font-size:.7em;">/ تحقّق من خمس حالات حافّة</span></h3>
+
+  <div class="test-grid">
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc">Case A: conversational preamble — <code>"Sure, here is the analysis:\n{...}"</code></span><span class="test-result">→ extracted cid=a, intent=Praise</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc">Case B: conversational postamble — <code>"{...}\nHope this helps!"</code></span><span class="test-result">→ extracted cid=b, intent=Complaint</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc">Case C: Markdown code-fence wrapped — <code>"```json\n{...}\n```"</code></span><span class="test-result">→ extracted cid=c, intent=Sarcasm</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc">Case D: preamble AND postamble around JSON</span><span class="test-result">→ extracted cid=d, intent=Complaint</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc">Case E: garbage input (no JSON at all)</span><span class="test-result">→ default low-confidence record returned</span></div>
+  </div>
+</section>
+
+<!-- 3. FIX 2 DEEP DIVE -->
+<section>
+  <div class="section-head"><span class="section-num">03</span><h2>Fix #2 · Multi-intent priority resolution <span class="ar" dir="rtl">/ حلّ تعدّد النوايا بالأولويّة</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <div class="col-label">What broke</div>
+      <p>The v1.0 <code>_classify_intent</code> used a long <code>if/elif</code> chain — first match wins. A comment like <em>"هل عندكم وظائف شاغرة؟"</em> would be labeled <code>Job_Request</code> (correct), but the parallel inquiry signal was silently discarded. Real Saudi-Arabic comments routinely carry multiple intents at once; first-match-wins flattens that to false certainty.</p>
+      <p>v1.1 introduces an explicit <code>INTENT_PRIORITY</code> dict. Every label is checked, all matches are collected, and the winner is selected by the lowest priority number. Multi-match comments are recorded in the analyzer's <code>_mixed_intent_ids</code> side-channel — accessible via <code>analyzer.mixed_intent_ids()</code> and <code>analyzer.is_mixed_intent(cid)</code> — so the HITL queue and any diagnostics can see them without polluting the dashboard schema.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <div class="col-label">ما الذي كان يحدث</div>
+      <p>دالّة <code>_classify_intent</code> في v1.0 كانت تستخدم سلسلة <code>if/elif</code> طويلة — أوّل تطابق يفوز. تعليق مثل <em>«هل عندكم وظائف شاغرة؟»</em> كان يُوسَم <code>Job_Request</code> (صحيح)، لكن إشارة الاستفسار الموازية كانت تُهمَل بصمت. التعليقات السعوديّة الحقيقيّة كثيراً ما تحمل نوايا متعدّدة في آنٍ معاً.</p>
+      <p>v1.1 يقدّم قاموس <code>INTENT_PRIORITY</code> صريح. تُفحَص كلّ النيّات وتُجمَع كلّ المطابقات، ويُختار الفائز بأقلّ رقم أولويّة. التعليقات متعدّدة المطابقات تُسجَّل في القناة الجانبيّة <code>_mixed_intent_ids</code> للمحلّل — متاحة عبر <code>analyzer.mixed_intent_ids()</code> و<code>analyzer.is_mixed_intent(cid)</code> — فيتمكّن طابور المراجعة البشريّة والتشخيصات من رؤيتها دون تلويث مخطّط لوحة المعلومات.</p>
+    </div>
+  </div>
+
+  <h3 style="margin:24px 0 12px;font-family:var(--font-en-display);font-weight:400;font-size:20px;">Business priority order <span style="font-family:var(--font-ar-display);color:var(--text-mute);font-size:.7em;">/ ترتيب الأولويّة العمليّة</span></h3>
+
+  <div class="priority-ladder">
+    <div class="pri-step p1"><div class="pri-num">PRIORITY 1</div><div class="pri-name">Sarcasm</div><div class="pri-ar" dir="rtl">تهكّم</div><div class="pri-note">PR signal</div></div>
+    <div class="pri-step p2"><div class="pri-num">PRIORITY 2</div><div class="pri-name">Complaint</div><div class="pri-ar" dir="rtl">شكوى</div><div class="pri-note">CX/ops</div></div>
+    <div class="pri-step p3"><div class="pri-num">PRIORITY 3</div><div class="pri-name">Job_Request</div><div class="pri-ar" dir="rtl">طلب وظيفة</div><div class="pri-note">HR routing</div></div>
+    <div class="pri-step p4"><div class="pri-num">PRIORITY 4</div><div class="pri-name">Suggestion</div><div class="pri-ar" dir="rtl">اقتراح</div><div class="pri-note">roadmap</div></div>
+    <div class="pri-step p5"><div class="pri-num">PRIORITY 5</div><div class="pri-name">Inquiry</div><div class="pri-ar" dir="rtl">استفسار</div><div class="pri-note">CS ticket</div></div>
+    <div class="pri-step p6"><div class="pri-num">PRIORITY 6</div><div class="pri-name">Praise</div><div class="pri-ar" dir="rtl">مدح</div><div class="pri-note">marketing</div></div>
+  </div>
+
+  <div class="diff-grid">
+    <div class="diff-card before">
+      <span class="diff-tag">v1.0 · before (first-match-wins)</span>
+      <div class="diff-name">_classify_intent (if/elif chain)</div>
+<pre class="diff-code"><span class="kw">if</span> is_sarcastic:
+    <span class="hl-red">return</span> <span class="kw">"Sarcasm"</span>
+<span class="kw">if</span> <span class="kw">any</span>(j <span class="kw">in</span> text <span class="kw">for</span> j <span class="kw">in</span> JOB_MARKERS):
+    <span class="hl-red">return</span> <span class="kw">"Job_Request"</span>
+<span class="kw">if</span> <span class="kw">any</span>(s <span class="kw">in</span> text <span class="kw">for</span> s <span class="kw">in</span> SUGGESTION_MARKERS):
+    <span class="hl-red">return</span> <span class="kw">"Suggestion"</span>
+<span class="com"># … only one signal survives</span></pre>
+    </div>
+    <div class="diff-card after">
+      <span class="diff-tag">v1.1 · after (scan-all + priority)</span>
+      <div class="diff-name">_classify_intent → (intent, is_mixed)</div>
+<pre class="diff-code">candidates = []
+<span class="kw">if</span> is_sarcastic:
+    candidates.<span class="hl-green">append</span>(<span class="kw">"Sarcasm"</span>)
+<span class="kw">if</span> <span class="kw">any</span>(j <span class="kw">in</span> text <span class="kw">for</span> j <span class="kw">in</span> JOB_MARKERS):
+    candidates.<span class="hl-green">append</span>(<span class="kw">"Job_Request"</span>)
+<span class="com"># … all signals collected</span>
+candidates.sort(key=<span class="kw">lambda</span> c: INTENT_PRIORITY[c])
+<span class="kw">return</span> <span class="hl-green">candidates[0], len(candidates) &gt; 1</span></pre>
+    </div>
+  </div>
+
+  <h3 style="margin-top:32px;margin-bottom:12px;font-family:var(--font-en-display);font-weight:400;font-size:20px;">Verification — multi-intent test set <span style="font-family:var(--font-ar-display);color:var(--text-mute);font-size:.7em;">/ مجموعة اختبار</span></h3>
+
+  <div class="test-grid">
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">ليش التطبيق ما يفتح أبداً؟ ما عجبني</span> — Inquiry + Complaint</span><span class="test-result">→ Complaint (priority 2 wins), Mixed=Yes</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">لذيذ مرة! متى ينزل الفلافور الجديد؟</span> — Praise + Inquiry</span><span class="test-result">→ Inquiry (5 &lt; 6), Mixed=Yes</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">هل عندكم وظائف شاغرة؟</span> — Job_Request + Inquiry</span><span class="test-result">→ Job_Request (3 &lt; 5), Mixed=Yes</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">ذوقكم رائع، ليتكم تنزلون فلافور موكا</span> — Suggestion + Praise</span><span class="test-result">→ Suggestion (4 &lt; 6), Mixed=Yes</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">كارثة فعلاً، فاشل تماماً</span> — Complaint only</span><span class="test-result">→ Complaint, Mixed=No</span></div>
+    <div class="test-row"><span class="test-label">PASS</span><span class="test-desc"><span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">متى يفتح فرع الخبر؟</span> — Inquiry only</span><span class="test-result">→ Inquiry, Mixed=No</span></div>
+  </div>
+</section>
+
+<!-- 4. FIX 3 DEEP DIVE -->
+<section>
+  <div class="section-head"><span class="section-num">04</span><h2>Fix #3 · Batch chunking (memory guard) <span class="ar" dir="rtl">/ تقسيم الدُفعات</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <div class="col-label">What broke</div>
+      <p>v1.0's <code>analyze_batch()</code> processed the whole DataFrame in a single loop. For 1,000+ comments routed through a HuggingFace pipeline, this kept growing references in memory (KV-cache, tokenizer state, intermediate tensors) — a classic recipe for OOM on smaller GPUs. There was also no progress visibility, so a long batch looked like a hang.</p>
+      <p>v1.1 partitions the DataFrame into chunks of <code>chunk_size</code> (default 10), and calls <code>gc.collect()</code> between chunks. The rule-based path skips chunking entirely (it has no memory pressure and no per-call state). A new optional <code>progress_callback(done, total)</code> parameter fires after each record, letting you wire up a progress bar.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <div class="col-label">ما الذي كان يحدث</div>
+      <p>دالّة <code>analyze_batch()</code> في v1.0 كانت تعالج الـDataFrame كاملاً في حلقة واحدة. لـ١٠٠٠+ تعليق عبر HuggingFace، يستمرّ نمو المراجع في الذاكرة (KV-cache، حالة التوكنايزر، تنسرات وسيطة) — وصفة كلاسيكيّة لنفاد الذاكرة على GPUs الصغيرة. ولم تكن هناك رؤية للتقدّم.</p>
+      <p>v1.1 يُقسِّم الـDataFrame إلى دُفعات من <code>chunk_size</code> (افتراضي ١٠)، ويستدعي <code>gc.collect()</code> بين الدُفعات. مسار القواعد يتخطّى التقسيم تماماً (لا ضغط على الذاكرة). معامل اختياريّ جديد <code>progress_callback(done, total)</code> يُستدعى بعد كلّ سجل لربط شريط تقدّم.</p>
+    </div>
+  </div>
+
+  <div class="code-caption">v1.1 analyze_batch (LLM path)</div>
+<pre class="code">def <span class="fn">analyze_batch</span>(self, df, text_col=<span class="str">"Comment"</span>, id_col=<span class="kw">None</span>,
+                  chunk_size=<span class="kw">None</span>, progress_callback=<span class="kw">None</span>):
+    <span class="com"># Fresh batch → clear mixed-intent side-channel</span>
+    self._mixed_intent_ids.<span class="fn">clear</span>()
+
+    results = []
+    n = <span class="fn">len</span>(df)
+    effective_chunk = chunk_size <span class="kw">if</span> chunk_size <span class="kw">is not None</span> <span class="kw">else</span> self.chunk_size
+    use_chunks = self.llm_callable <span class="kw">is not None</span> <span class="kw">and</span> effective_chunk &gt; <span class="num">0</span>
+
+    <span class="kw">if not</span> use_chunks:
+        <span class="com"># Rule-based path: single pass, no GC needed</span>
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n):
+            _process_row(i)
+        <span class="kw">return</span> results
+
+    <span class="com"># LLM path: chunked with explicit gc.collect() between chunks</span>
+    <span class="kw">import</span> gc
+    <span class="kw">for</span> chunk_start <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, n, effective_chunk):
+        chunk_end = <span class="fn">min</span>(chunk_start + effective_chunk, n)
+        <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(chunk_start, chunk_end):
+            _process_row(i)
+        <span class="hl">gc.collect()</span>                    <span class="com"># <span class="ar-comment">حارس الذاكرة بين الدُفعات</span></span>
+    <span class="kw">return</span> results</pre>
+
+  <div class="callout violet" style="margin-top:24px;">
+    <div class="callout-title">⊛ Verification on 25 mock-LLM rows</div>
+    <p><strong>EN:</strong> 25 input rows · chunk_size=10 → 3 chunks (10, 10, 5) · 25 LLM calls made · 25 records returned · 25 progress events fired · 2 gc.collect() between chunks. Rule-based path on the same 25 rows skipped chunking entirely (single pass).</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> ٢٥ صفّاً مُدخَلاً · chunk_size=١٠ → ٣ دُفعات (١٠، ١٠، ٥) · ٢٥ استدعاءً للنموذج · ٢٥ سجلّاً مُرتجعاً · ٢٥ حدث تقدّم · استدعاءان لـgc.collect() بين الدُفعات. مسار القواعد على نفس الصفوف الـ٢٥ تخطّى التقسيم تماماً.</p>
+  </div>
+</section>
+
+<!-- 5. SCHEMA PRESERVATION -->
+<section>
+  <div class="section-head"><span class="section-num">05</span><h2>Schema preservation · dashboard contract <span class="ar" dir="rtl">/ حفظ المخطّط</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <p>Per your constraint, the v1.1 output is byte-identical to v1.0. No new top-level keys, no new nested keys, no field type changes. The new mixed-intent signal lives <em>on the analyzer instance</em>, not inside any record.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <p>بحسب القيد الذي وضعته، خرج v1.1 متطابق بايتاً ببايت مع v1.0. لا مفاتيح جديدة على المستوى الأعلى أو المتداخل، ولا تغيير في أنواع الحقول. إشارة تعدّد النوايا الجديدة موجودة <em>على نسخة المحلّل</em> لا داخل أي سجل.</p>
+    </div>
+  </div>
+
+  <table class="schema-table">
+    <thead><tr><th>Where the v1.1 additions live</th><th>EN</th><th>ع</th></tr></thead>
+    <tbody>
+      <tr><td class="col-name">Inside JSON record</td><td>None — schema is identical to v1.0</td><td dir="rtl" style="font-family:var(--font-ar-body);">لا شيء — المخطّط مطابق لـv1.0</td></tr>
+      <tr><td class="col-name">analyzer.mixed_intent_ids()</td><td>Returns sorted list of comment_ids with > 1 intent match in the last batch</td><td dir="rtl" style="font-family:var(--font-ar-body);">يُعيد قائمة مرتّبة من معرّفات التعليقات ذات أكثر من نيّة في الدفعة الأخيرة</td></tr>
+      <tr><td class="col-name">analyzer.is_mixed_intent(cid)</td><td>Bool predicate for a specific comment_id</td><td dir="rtl" style="font-family:var(--font-ar-body);">دالّة منطقيّة لـcomment_id معيّن</td></tr>
+      <tr><td class="col-name">analyzer.reset_mixed_intent_state()</td><td>Manually clear the mixed-intent tracker (auto-called by analyze_batch)</td><td dir="rtl" style="font-family:var(--font-ar-body);">يمسح متتبّع تعدّد النوايا يدويّاً (يُستدعى تلقائياً من analyze_batch)</td></tr>
+      <tr><td class="col-name">analyzer.chunk_size attr</td><td>Configurable default; per-call override via analyze_batch(chunk_size=...)</td><td dir="rtl" style="font-family:var(--font-ar-body);">افتراضيّ قابل للضبط؛ يُتجاوَز لكلّ استدعاء عبر analyze_batch(chunk_size=...)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 6. USAGE -->
+<section>
+  <div class="section-head"><span class="section-num">06</span><h2>Usage <span class="ar" dir="rtl">/ الاستخدام</span></h2></div>
+
+  <div class="code-caption">v1.1 defaults · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">الإعدادات الافتراضيّة</span></div>
+<pre class="code"><span class="kw">from</span> comment_intelligence <span class="kw">import</span> CommentIntelligenceAnalyzer
+
+analyzer = <span class="fn">CommentIntelligenceAnalyzer</span>(chunk_size=<span class="num">10</span>)
+records  = analyzer.<span class="fn">analyze_batch</span>(clean_df, id_col=<span class="str">"Unique ID"</span>)
+
+<span class="com"># <span class="ar-comment">المخطّط مطابق لـv1.0</span></span>
+<span class="fn">print</span>(records[<span class="num">0</span>])
+
+<span class="com"># <span class="ar-comment">قناة جانبيّة جديدة لتعدّد النوايا</span></span>
+mixed = analyzer.<span class="fn">mixed_intent_ids</span>()
+<span class="fn">print</span>(f<span class="str">"{len(mixed)} comments had multiple intents"</span>)
+<span class="kw">for</span> cid <span class="kw">in</span> mixed:
+    <span class="fn">print</span>(f<span class="str">"  - {cid}: needs reviewer attention"</span>)</pre>
+
+  <div class="code-caption" style="margin-top:24px;">LLM path with progress · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">مسار LLM مع التقدّم</span></div>
+<pre class="code"><span class="kw">from</span> tqdm <span class="kw">import</span> tqdm
+
+bar = <span class="fn">tqdm</span>(total=<span class="fn">len</span>(big_df))
+<span class="kw">def</span> <span class="fn">on_progress</span>(done, total):
+    bar.n = done; bar.<span class="fn">refresh</span>()
+
+analyzer = <span class="fn">CommentIntelligenceAnalyzer</span>(
+    llm_callable=my_hf_pipeline,
+    chunk_size=<span class="num">10</span>,                          <span class="com"># <span class="ar-comment">١٠ تعليقات لكلّ دُفعة</span></span>
+)
+records = analyzer.<span class="fn">analyze_batch</span>(
+    big_df,
+    progress_callback=on_progress,            <span class="com"># <span class="ar-comment">شريط تقدّم اختياريّ</span></span>
+)
+bar.<span class="fn">close</span>()</pre>
+
+  <div class="code-caption" style="margin-top:24px;">Robust LLM-prose parsing · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">تحليل خرج LLM المقاوم للنثر</span></div>
+<pre class="code"><span class="kw">from</span> comment_intelligence <span class="kw">import</span> parse_llm_output
+
+<span class="com"># Survives preamble, postamble, code fences, etc.</span>
+raw_response = <span class="str">"""Sure, here's the analysis:
+```json
+{"comment_id": "c_001", "metadata": {...}, ...}
+```
+Let me know if you need clarification."""</span>
+
+record = <span class="fn">parse_llm_output</span>(raw_response, fallback_cid=<span class="str">"c_001"</span>)
+<span class="com"># <span class="ar-comment">يُعيد JSON صحيح بصرف النظر عن النثر المُحيط</span></span></pre>
+</section>
+
+<!-- 7. CAVEATS -->
+<section>
+  <div class="section-head"><span class="section-num">07</span><h2>Caveats &amp; notes <span class="ar" dir="rtl">/ تحفّظات وملاحظات</span></h2></div>
+
+  <div class="callout info">
+    <div class="callout-title">✓ Zero schema changes — dashboard safe</div>
+    <p><strong>EN:</strong> v1.1 is a drop-in replacement for v1.0. Any consumer reading <code>records[i]["analysis"]["primary_intent"]</code> or <code>records[i]["confidence_score"]</code> keeps working unchanged.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> v1.1 بديل مباشر لـv1.0. أي مستهلِك يقرأ <code>records[i]["analysis"]["primary_intent"]</code> أو <code>records[i]["confidence_score"]</code> يستمرّ بالعمل دون تعديل.</p>
+  </div>
+
+  <div class="callout violet">
+    <div class="callout-title">⊛ INTENT_PRIORITY is opinionated — tunable</div>
+    <p><strong>EN:</strong> The priority order (Sarcasm > Complaint > Job_Request > Suggestion > Inquiry > Praise) reflects a defensible business stance, but the ordering of Job_Request, Suggestion, and Inquiry in particular is debatable for your org. The constant is exported at module level — override it directly if needed.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> ترتيب الأولويّة (تهكّم > شكوى > وظيفة > اقتراح > استفسار > مدح) يعكس موقف عمل دفاعيّ، لكنّ ترتيب طلب الوظيفة والاقتراح والاستفسار قابل للنقاش. الثابت متاح على مستوى الوحدة — تجاوزه مباشرة إن لزم.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">⚠ Chunking has a cost — small batches don't need it</div>
+    <p><strong>EN:</strong> For LLM batches under ~50 comments, chunking adds negligible overhead but also negligible benefit. The real win shows on 500+ comment batches where memory pressure accumulates. Tune <code>chunk_size</code> upward (e.g., 25 or 50) if your LLM has plenty of memory headroom.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> لدُفعات LLM أقلّ من ~٥٠ تعليقاً، التقسيم يُضيف عبئاً ضئيلاً وفائدةً ضئيلة أيضاً. الفائدة الحقيقيّة تظهر على دُفعات ٥٠٠+ تعليقاً حيث يتراكم ضغط الذاكرة. ارفع <code>chunk_size</code> (مثلاً ٢٥ أو ٥٠) إن كان نموذجك يملك ذاكرة وفيرة.</p>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-title">ℹ Mixed-intent flag is rule-based only</div>
+    <p><strong>EN:</strong> The <code>_mixed_intent_ids</code> tracker is populated by the rule-based classifier when more than one intent label matches scanning. The LLM-backed path doesn't populate it (the LLM picks one intent autonomously inside its prompt logic). If you need mixed-intent detection on LLM output, parse the prompt's reasoning separately or run both backends in parallel for comparison.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> متتبّع <code>_mixed_intent_ids</code> يُملأ من المُصنِّف القائم على القواعد عند تطابق أكثر من نيّة أثناء المسح. مسار الـLLM لا يملأه (الـLLM يختار نيّة واحدة ضمن منطق الموجّه). إن احتجت كشف تعدّد النوايا في خرج الـLLM، حلّل تعليل الموجّه منفصلاً أو شغّل الخلفيّتين معاً للمقارنة.</p>
+  </div>
+</section>
+
+<!-- 8. DELIVERABLES -->
+<section>
+  <div class="section-head"><span class="section-num">08</span><h2>Deliverables <span class="ar" dir="rtl">/ المسلَّمات</span></h2></div>
+  <table class="schema-table">
+    <thead><tr><th>File</th><th>State</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="col-name">comment_intelligence.py</td><td style="color:var(--violet);">UPDATED → v1.1</td><td>3 vulnerability fixes, schema identical to v1.0</td></tr>
+      <tr><td class="col-name">intelligence_report.html</td><td style="color:var(--violet);">UPDATED → v1.1</td><td>This document</td></tr>
+      <tr><td class="col-name">data_scrubbing.py</td><td style="color:var(--green);">untouched</td><td>v3 scrubber (upstream)</td></tr>
+      <tr><td class="col-name">scrubbing_report.html</td><td style="color:var(--green);">untouched</td><td>v3 scrubber report</td></tr>
+      <tr><td class="col-name">dunkin_data_generator.py</td><td style="color:var(--green);">untouched</td><td>Data generator</td></tr>
+      <tr><td class="col-name">example_ml_usage.py</td><td style="color:var(--green);">untouched</td><td>ML pipeline demo</td></tr>
+      <tr><td class="col-name">example_scrubbing.py</td><td style="color:var(--green);">untouched</td><td>Scrubber demo</td></tr>
+      <tr><td class="col-name">report.html</td><td style="color:var(--green);">untouched</td><td>Generator report</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <span>DUNKIN' KSA · INTELLIGENCE CORE v1.1 · 3 FIXES · SCHEMA IDENTICAL</span>
+  <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">٣ إصلاحات · مخطّط ثابت · حماية الذاكرة · ٢٠٢٦</span>
+</footer>
+
+</div>
+</body>
+</html>

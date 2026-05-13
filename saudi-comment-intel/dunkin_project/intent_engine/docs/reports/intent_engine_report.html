@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Intent Engine v2.2 · Architecture Update Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg:           #f8fafc;
+    --bg-card:      #ffffff;
+    --bg-soft:      #f1f5f9;
+    --border:       #e2e8f0;
+    --border-2:     #cbd5e1;
+    --text:         #0f172a;
+    --text-soft:    #334155;
+    --text-mute:    #64748b;
+    --text-faint:   #94a3b8;
+    --blue-50:      #eff6ff;  --blue-100: #dbeafe;  --blue-200: #bfdbfe;
+    --blue-600:     #2563eb;  --blue-700: #1d4ed8;
+    --red-50:       #fef2f2;  --red-100: #fee2e2;   --red-200: #fecaca;
+    --red-600:      #dc2626;  --red-700: #b91c1c;
+    --amber-50:     #fffbeb;  --amber-100: #fef3c7; --amber-200: #fde68a;
+    --amber-600:    #d97706;  --amber-700: #b45309;
+    --emerald-50:   #ecfdf5;  --emerald-200: #a7f3d0;
+    --emerald-700:  #047857;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.6;
+}
+[lang="ar"], .ar { font-family: "Cairo", system-ui, sans-serif; direction: rtl; text-align: right; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 56px 32px 96px; }
+
+.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 24px; margin-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-mute); font-weight: 500; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue-600); }
+.meta-tags { display: flex; gap: 8px; font-size: 11px; color: var(--text-mute); }
+.meta-tags span { padding: 4px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; }
+
+.hero {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+    margin-bottom: 56px; position: relative; align-items: end;
+}
+.hero::after {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 1px; background: var(--border); transform: translateX(-50%);
+}
+.hero h1 {
+    font-weight: 700; font-size: clamp(38px, 5vw, 60px);
+    line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 20px;
+}
+.hero h1 em { font-style: normal; color: var(--blue-600); }
+.hero .ar h1 em { color: var(--red-600); }
+.hero p { font-size: 16px; color: var(--text-soft); max-width: 50ch; }
+
+.banner {
+    background: var(--blue-50);
+    border: 1px solid var(--blue-200);
+    border-left: 3px solid var(--blue-600);
+    padding: 18px 22px; border-radius: 8px;
+    margin: 32px 0 48px;
+    display: grid; grid-template-columns: auto 1fr 1fr; gap: 20px;
+    align-items: center;
+}
+.banner-badge {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--blue-700); background: white;
+    border: 1px solid var(--blue-200);
+    padding: 4px 10px; border-radius: 4px; font-weight: 600; white-space: nowrap;
+}
+.banner p { font-size: 13px; color: var(--text-soft); }
+.banner strong { color: var(--blue-700); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 24px 0 32px; }
+.tag {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 5px 10px; border: 1px solid var(--border-2);
+    border-radius: 999px; color: var(--text-soft);
+    background: var(--bg-card); font-weight: 500;
+}
+.tag-bl { border-color: var(--blue-200); color: var(--blue-700); background: var(--blue-50); }
+.tag-rd { border-color: var(--red-200); color: var(--red-700); background: var(--red-50); }
+.tag-am { border-color: var(--amber-200); color: var(--amber-700); background: var(--amber-50); }
+.tag-em { border-color: var(--emerald-200); color: var(--emerald-700); background: var(--emerald-50); }
+
+section { margin-bottom: 64px; scroll-margin-top: 24px; }
+.section-head {
+    display: flex; align-items: baseline; gap: 16px;
+    margin-bottom: 24px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+.section-num { font-size: 12px; font-weight: 600; color: var(--blue-600); letter-spacing: 0.1em; }
+.section-head h2 {
+    font-weight: 700; font-size: clamp(24px, 2.5vw, 32px);
+    letter-spacing: -0.015em; flex: 1;
+}
+.section-head h2 .ar { font-weight: 600; color: var(--text-mute); font-size: 0.65em; margin-left: 12px; }
+
+/* Three-card hero for the 3 architectural changes */
+.changes-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin-bottom: 32px;
+}
+.change-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 22px 24px;
+    border-left: 3px solid var(--blue-600);
+}
+.change-card.q1 { border-left-color: var(--blue-600); }
+.change-card.q2 { border-left-color: var(--red-600); }
+.change-card.q3 { border-left-color: var(--emerald-700); }
+.change-num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; color: var(--text-mute);
+    margin-bottom: 8px;
+}
+.change-from {
+    font-size: 11px; color: var(--text-mute);
+    font-family: "JetBrains Mono", monospace;
+}
+.change-to {
+    font-size: 18px; font-weight: 700; color: var(--text);
+    margin: 4px 0 6px; letter-spacing: -0.01em;
+}
+.change-card.q1 .change-to { color: var(--blue-700); }
+.change-card.q2 .change-to { color: var(--red-700); }
+.change-card.q3 .change-to { color: var(--emerald-700); }
+.change-desc { font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+
+.bicol { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.bicol p { margin-bottom: 0.9em; color: var(--text-soft); font-size: 15px; }
+.bicol p:last-child { margin-bottom: 0; }
+.col-label {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-mute); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+}
+.col-label::before { content: ""; width: 18px; height: 1px; background: var(--blue-600); }
+.col-ar .col-label::before { background: var(--red-600); }
+code {
+    font-family: "JetBrains Mono", monospace;
+    background: var(--bg-soft); color: var(--text);
+    padding: 1px 6px; border-radius: 3px;
+    font-size: 0.85em; border: 1px solid var(--border);
+}
+
+.code-block {
+    background: #0f172a; color: #e2e8f0;
+    border-left: 3px solid var(--blue-600); border-radius: 6px;
+    padding: 20px 24px;
+    font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.65;
+    overflow-x: auto; margin-bottom: 16px; white-space: pre;
+}
+.code-block.sec { border-left-color: var(--red-600); }
+.code-block.em  { border-left-color: var(--emerald-700); }
+.code-block .kw  { color: #c084fc; }
+.code-block .str { color: #fbbf24; }
+.code-block .num { color: #fb923c; }
+.code-block .com { color: #64748b; font-style: italic; }
+.code-block .fn  { color: #60a5fa; }
+.code-block .sql { color: #f472b6; font-weight: 600; }
+.code-block .hl  { background: rgba(37,99,235,0.20); color: #93c5fd; padding: 1px 4px; border-radius: 3px; }
+.code-block .ar-c { font-family: "Cairo", sans-serif; direction: rtl; display: inline-block; }
+.code-caption {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-mute); margin-bottom: 10px;
+}
+
+.tests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+.test {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px 16px;
+    border-left: 3px solid var(--emerald-700);
+}
+.test.red   { border-left-color: var(--red-600); }
+.test.amber { border-left-color: var(--amber-600); }
+.test-id {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px; font-weight: 600;
+    color: var(--emerald-700); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+}
+.test.red .test-id   { color: var(--red-700); }
+.test.amber .test-id { color: var(--amber-700); }
+.test-in {
+    font-family: "JetBrains Mono", monospace; font-size: 11px;
+    color: var(--text); background: var(--bg-soft);
+    padding: 6px 8px; border-radius: 4px;
+    margin-bottom: 6px; word-break: break-all;
+}
+.test-out { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-soft); }
+.test-out strong { color: var(--text); }
+
+.callout {
+    background: var(--amber-50);
+    border: 1px solid var(--amber-200);
+    border-left: 3px solid var(--amber-600);
+    border-radius: 6px;
+    padding: 16px 20px; margin-bottom: 14px;
+}
+.callout.info    { background: var(--blue-50); border-color: var(--blue-200); border-left-color: var(--blue-600); }
+.callout.danger  { background: var(--red-50);  border-color: var(--red-200);  border-left-color: var(--red-600); }
+.callout.success { background: var(--emerald-50); border-color: var(--emerald-200); border-left-color: var(--emerald-700); }
+.callout-title {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--amber-700); margin-bottom: 8px;
+}
+.callout.info    .callout-title { color: var(--blue-700); }
+.callout.danger  .callout-title { color: var(--red-700); }
+.callout.success .callout-title { color: var(--emerald-700); }
+.callout p { font-size: 13px; color: var(--text-soft); margin-bottom: 0.5em; }
+.callout p:last-child { margin-bottom: 0; }
+
+table.diff {
+    width: 100%; border-collapse: collapse;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; margin-top: 24px;
+    font-size: 13px;
+}
+table.diff th {
+    background: var(--bg-soft); color: var(--text-mute);
+    font-weight: 600; text-transform: uppercase;
+    font-size: 11px; letter-spacing: 0.06em;
+    padding: 10px 16px; text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+table.diff th:nth-child(2) { color: var(--red-700); }
+table.diff th:nth-child(3) { color: var(--emerald-700); }
+table.diff td {
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+table.diff td:nth-child(1) { color: var(--text); font-weight: 500; font-size: 12px; }
+table.diff td:nth-child(2) { color: var(--red-700); font-family: "JetBrains Mono", monospace; font-size: 12px; }
+table.diff td:nth-child(3) { color: var(--emerald-700); font-family: "JetBrains Mono", monospace; font-size: 12px; }
+table.diff tr:last-child td { border-bottom: none; }
+
+table.files {
+    width: 100%; border-collapse: collapse;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: "JetBrains Mono", monospace; font-size: 13px;
+    overflow: hidden;
+}
+table.files th, table.files td {
+    padding: 12px 16px; text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+table.files th {
+    background: var(--bg-soft); color: var(--blue-700);
+    font-weight: 600; text-transform: uppercase;
+    font-size: 11px; letter-spacing: 0.06em;
+}
+table.files td.k { color: var(--text); font-weight: 500; }
+table.files tr:last-child td { border-bottom: none; }
+
+footer {
+    margin-top: 80px; padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--text-mute);
+}
+
+@media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 32px; }
+    .hero::after { display: none; }
+    .bicol { grid-template-columns: 1fr; gap: 24px; }
+    .changes-grid { grid-template-columns: 1fr; }
+    .tests { grid-template-columns: 1fr; }
+    .banner { grid-template-columns: 1fr; }
+    .wrap { padding: 32px 20px 64px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+    <div class="brand">
+        <span class="brand-dot"></span>
+        <span>INTENT ENGINE v2.2 · ARCHITECTURE UPDATE</span>
+    </div>
+    <div class="meta-tags">
+        <span>SQLite</span><span>STRICT CHECKSUMS</span><span>DUAL-WRITE</span>
+    </div>
+</div>
+
+<div class="hero">
+    <div>
+        <h1>Three<br>architectural<br><em>changes</em>.</h1>
+        <p>v2.2 acts on three operator decisions over v2.1: persistence switches from JSONL+portalocker to <strong>SQLite</strong>, integrity flips to <strong>strict-require</strong> with a CLI bootstrap, and PII masking moves from presentation-only to a <strong>dual-write</strong> column. Albayan UI unchanged.</p>
+    </div>
+    <div class="ar" lang="ar">
+        <h1>ثلاثة<br>تغييرات<br><em>معماريّة</em>.</h1>
+        <p>الإصدار v2.2 يطبّق ثلاثة قرارات للمشغّل فوق v2.1: التخزين ينتقل من JSONL+portalocker إلى <strong>SQLite</strong>، التكامل ينقلب إلى <strong>إلزام صارم</strong> مع تمهيد عبر سطر الأوامر، وإخفاء PII ينتقل من حدود العرض إلى <strong>كتابة مزدوجة</strong>. واجهة البيان بلا تغيير.</p>
+    </div>
+</div>
+
+<div class="banner">
+    <span class="banner-badge">✓ 3 ANSWERS APPLIED</span>
+    <p><strong>EN:</strong> SQLite single source of truth · checksums.json strict-required at startup · masked_text column populated at write-time by the engine · sanitization applied to both raw and masked fields · concurrency stress-tested with 10×50 = 501 rows, zero loss · dashboard reads via parameterized SQL on a read-only URI.</p>
+    <p class="ar" lang="ar"><strong>ع:</strong> SQLite كمصدر حقيقة واحد · إلزام checksums.json عند البدء · حقل masked_text يُملأ وقت الكتابة بواسطة المحرّك · التطهير على كلا الحقلَين · اختبار ضغط ١٠×٥٠ = ٥٠١ صفّاً بلا فقدان · اللوحة تقرأ عبر SQL مُعَلَّم على URI للقراءة فقط.</p>
+</div>
+
+<!-- 1. THREE CHANGES AT A GLANCE -->
+<section>
+    <div class="section-head"><span class="section-num">01</span><h2>The three changes at a glance <span class="ar" dir="rtl">/ التغييرات الثلاثة بإيجاز</span></h2></div>
+
+    <div class="changes-grid">
+        <div class="change-card q1">
+            <div class="change-num">Q1 · PERSISTENCE</div>
+            <div class="change-from">portalocker + JSONL</div>
+            <div class="change-to">→ SQLite (predictions.db)</div>
+            <div class="change-desc">WAL mode + BEGIN IMMEDIATE serializes concurrent writers. Three indexes on timestamp, status, confidence. Dashboard reads via read-only URI.</div>
+        </div>
+        <div class="change-card q2">
+            <div class="change-num">Q2 · INTEGRITY</div>
+            <div class="change-from">generate-and-warn on first load</div>
+            <div class="change-to">→ strict-require (refuse to start)</div>
+            <div class="change-desc">checksums.json MUST exist or IntegrityError fires. Bootstrap via <code>--generate-checksums</code> CLI flag, then commit. Operator-invoked only — never automatic.</div>
+        </div>
+        <div class="change-card q3">
+            <div class="change-num">Q3 · PII MASKING</div>
+            <div class="change-from">dashboard render-time only</div>
+            <div class="change-to">→ dual-write column</div>
+            <div class="change-desc">Engine computes <code>masked_text</code> at write-time and stores it alongside raw <code>text</code>. Dashboard renders the pre-computed column — zero per-render mask cost.</div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. SQLITE -->
+<section>
+    <div class="section-head"><span class="section-num">02</span><h2>SQLite persistence layer <span class="ar" dir="rtl">/ طبقة تخزين SQLite</span></h2></div>
+
+    <div class="bicol">
+        <div>
+            <div class="col-label">English</div>
+            <p>SQLite uses the stdlib <code>sqlite3</code> module — no external lock library, no separate server. Connections open in WAL mode (writers don't block readers) and every write begins with <code>BEGIN IMMEDIATE</code> so two concurrent writers serialize cleanly rather than racing to commit and one rolling back.</p>
+            <p>Three indexes back the dashboard's typical query shapes: <code>timestamp</code> for chronological scans, <code>status</code> for HITL-only filters, <code>confidence</code> for threshold simulations. Each adds &lt;100 bytes per row but turns the threshold-tuning re-classification from O(n) full scan into O(log n) index range.</p>
+            <p>The dashboard process opens the DB through a read-only SQLite URI (<code>file:predictions.db?mode=ro</code>). Even a hostile dashboard plugin or future code path cannot mutate the predictions table — write access is the engine's responsibility alone.</p>
+        </div>
+        <div class="col-ar" lang="ar">
+            <div class="col-label">العربية</div>
+            <p>SQLite يستخدم وحدة <code>sqlite3</code> من المكتبة القياسيّة — لا مكتبة قفل خارجيّة ولا خادم منفصل. الاتّصالات تفتح بوضع WAL (الكتّاب لا يعيقون القرّاء)، وكلّ كتابة تبدأ بـ<code>BEGIN IMMEDIATE</code> فيتسلسل الكتّاب المتزامنون بنظافة بدلاً من التسابق.</p>
+            <p>ثلاثة فهارس تدعم استعلامات اللوحة النموذجيّة: <code>timestamp</code> للمسح الزمني، <code>status</code> لتصفية HITL، <code>confidence</code> لمحاكاة العتبة. كلّ منها يُضيف أقلّ من ١٠٠ بايت لكلّ صفّ ويحوّل إعادة التصنيف من O(n) إلى O(log n).</p>
+            <p>عمليّة اللوحة تفتح القاعدة عبر URI للقراءة فقط (<code>file:predictions.db?mode=ro</code>). حتّى إضافة خبيثة في اللوحة أو مسار كود مستقبلي لا يستطيع تعديل جدول التنبّؤات — صلاحيّة الكتابة محصورة في المحرّك.</p>
+        </div>
+    </div>
+
+    <div class="code-caption" style="margin-top:32px;">Schema (auto-created on first open)</div>
+    <pre class="code-block em"><span class="sql">CREATE TABLE</span> predictions (
+    id               <span class="kw">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+    timestamp        <span class="kw">TEXT NOT NULL</span>,
+    text             <span class="kw">TEXT</span>,                       <span class="com">-- <span class="ar-c">سانيتايز + خام (مع PII)</span></span>
+    <span class="hl">masked_text      <span class="kw">TEXT</span></span>,                       <span class="com">-- <span class="ar-c">سانيتايز + PII مُخفي</span></span>
+    normalized_text  <span class="kw">TEXT</span>,                       <span class="com">-- <span class="ar-c">سانيتايز</span></span>
+    predicted_intent <span class="kw">TEXT NOT NULL</span>,
+    confidence       <span class="kw">REAL NOT NULL</span>,
+    status           <span class="kw">TEXT NOT NULL</span>,               <span class="com">-- AUTO | HITL_REQUIRED</span>
+    reason           <span class="kw">TEXT</span>,                       <span class="com">-- <span class="ar-c">سانيتايز</span></span>
+    engine_version   <span class="kw">TEXT NOT NULL</span>,
+    model_version    <span class="kw">TEXT NOT NULL</span>
+);
+<span class="sql">CREATE INDEX</span> idx_pred_timestamp  <span class="sql">ON</span> predictions(timestamp);
+<span class="sql">CREATE INDEX</span> idx_pred_status     <span class="sql">ON</span> predictions(status);
+<span class="sql">CREATE INDEX</span> idx_pred_confidence <span class="sql">ON</span> predictions(confidence);</pre>
+
+    <div class="code-caption" style="margin-top:24px;">_persist — BEGIN IMMEDIATE serializes concurrent writers</div>
+    <pre class="code-block"><span class="kw">def</span> <span class="fn">_persist</span>(self, result):
+    sanitized_text = <span class="fn">sanitize_for_log</span>(result.<span class="fn">get</span>(<span class="str">"text"</span>))
+    <span class="hl">masked_text    = <span class="fn">mask_pii</span>(sanitized_text)</span>     <span class="com"># <span class="ar-c">يحدث الإخفاء وقت الكتابة</span></span>
+
+    conn = <span class="fn">_open_db</span>(self.db_path)                <span class="com"># WAL, busy_timeout=5000</span>
+    <span class="kw">try</span>:
+        conn.<span class="fn">execute</span>(<span class="str">"<span class="sql">BEGIN IMMEDIATE</span>;"</span>)               <span class="com"># <span class="ar-c">يكسب القفل فوراً</span></span>
+        conn.<span class="fn">execute</span>(<span class="str">"""
+            <span class="sql">INSERT INTO</span> predictions
+                (timestamp, text, masked_text, normalized_text,
+                 predicted_intent, confidence, status, reason,
+                 engine_version, model_version)
+            <span class="sql">VALUES</span> (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """</span>, (
+            result[<span class="str">"timestamp"</span>],
+            sanitized_text,
+            masked_text,                            <span class="com"># <span class="ar-c">عمود الكتابة المزدوجة</span></span>
+            ...
+        ))
+        conn.<span class="fn">execute</span>(<span class="str">"<span class="sql">COMMIT</span>;"</span>)
+    <span class="kw">except</span> sqlite3.OperationalError <span class="kw">as</span> e:
+        conn.<span class="fn">execute</span>(<span class="str">"<span class="sql">ROLLBACK</span>;"</span>)               <span class="com"># <span class="ar-c">قفل منتهي أو خطأ مخطّط</span></span>
+        log.<span class="fn">warning</span>(<span class="str">"persist failed: %s"</span>, e)
+    <span class="kw">finally</span>:
+        conn.<span class="fn">close</span>()</pre>
+</section>
+
+<!-- 3. STRICT-REQUIRE -->
+<section>
+    <div class="section-head"><span class="section-num">03</span><h2>Strict-require integrity <span class="ar" dir="rtl">/ إلزام صارم للتكامل</span></h2></div>
+
+    <div class="bicol">
+        <div>
+            <div class="col-label">English</div>
+            <p>v2.1's generate-and-warn was operator-friendly but had a security hole: anyone with write access to the artifacts directory could swap a model AND let the engine quietly produce a fresh "valid" checksums.json on the next start. v2.2 closes the hole by refusing to start without a pre-existing checksums.json.</p>
+            <p>The bootstrap path is now an explicit operator gesture: <code>python intent_engine.py --generate-checksums</code> writes the manifest once. The engine itself never generates — only verifies. Anyone with permission to run that command is implicitly trusted with model-swap capability, which is the right control surface.</p>
+            <p>Practical consequence: a fresh git clone of this repo with a fresh-trained model will REFUSE to load until the operator runs <code>--generate-checksums</code> and commits the result. This is by design — the engine surfaces a clear error message with the exact bootstrap command.</p>
+        </div>
+        <div class="col-ar" lang="ar">
+            <div class="col-label">العربية</div>
+            <p>«التوليد مع التحذير» في v2.1 كان مريحاً للمشغّل لكنّه ترك ثغرة: أيّ شخص لديه صلاحيّة الكتابة لمجلّد الأثر يستطيع استبدال النموذج والسماح للمحرّك بتوليد checksums.json «صحيح» جديد في التشغيل التالي. v2.2 يُغلق الثغرة برفض البدء بدون checksums.json موجود مسبقاً.</p>
+            <p>مسار التمهيد الآن إيماءة صريحة من المشغّل: <code>python intent_engine.py --generate-checksums</code> يكتب الملصق مرّة. المحرّك نفسه لا يُولّد أبداً — يتحقّق فقط. من يستطيع تشغيل الأمر فهو ضمنيّاً مأمون على قدرة استبدال النموذج.</p>
+            <p>التبعة العمليّة: استنساخ git جديد مع نموذج مُدرَّب حديثاً سيرفض التحميل حتّى يشغّل المشغّل <code>--generate-checksums</code> ويثبّت النتيجة. هذا متعمَّد — المحرّك يُظهِر رسالة خطأ واضحة مع أمر التمهيد بالضبط.</p>
+        </div>
+    </div>
+
+    <div class="code-caption" style="margin-top:32px;">_verify_artifact_integrity_strict — fail fast, surface the bootstrap</div>
+    <pre class="code-block sec"><span class="kw">def</span> <span class="fn">_verify_artifact_integrity_strict</span>(artifacts_dir, files, checksums_filename):
+    checksums_path = artifacts_dir / checksums_filename
+    <span class="kw">if not</span> checksums_path.<span class="fn">exists</span>():
+        <span class="kw">raise</span> <span class="hl">IntegrityError</span>(
+            <span class="str">f"REFUSING TO START: trust anchor "</span>
+            <span class="str">f"{checksums_path} is missing.\\n"</span>
+            <span class="str">f"To bootstrap a new deployment:\\n"</span>
+            <span class="str">f"    python intent_engine.py --generate-checksums\\n"</span>
+            <span class="str">f"Then commit {checksums_filename} to version control."</span>
+        )
+    trusted = json.<span class="fn">load</span>(checksums_path.<span class="fn">open</span>())
+    <span class="kw">for</span> fname <span class="kw">in</span> files:
+        actual   = <span class="fn">_sha256_of_file</span>(artifacts_dir / fname)
+        expected = trusted.<span class="fn">get</span>(fname)
+        <span class="kw">if</span> expected <span class="kw">is None</span> <span class="kw">or</span> actual.<span class="fn">lower</span>() != expected.<span class="fn">lower</span>():
+            <span class="kw">raise</span> <span class="hl">IntegrityError</span>(<span class="str">f"SHA-256 mismatch for {fname}"</span>)
+    <span class="kw">return</span> trusted
+
+<span class="com"># <span class="ar-c">الإنتاج لا يحدث إلّا بأمر صريح</span></span>
+<span class="kw">def</span> <span class="fn">_generate_checksums_manifest</span>(artifacts_dir, files):
+    <span class="com"># <span class="ar-c">يُستدعى فقط من CLI flag --generate-checksums</span></span>
+    <span class="com"># <span class="ar-c">المحرّك نفسه لا يستدعيه أبداً</span></span>
+    manifest = {fname: <span class="fn">_sha256_of_file</span>(artifacts_dir / fname) <span class="kw">for</span> fname <span class="kw">in</span> files}
+    checksums_path.<span class="fn">write_text</span>(json.<span class="fn">dumps</span>(manifest, indent=<span class="num">2</span>))</pre>
+
+    <div class="code-caption" style="margin-top:24px;">Operator workflow — fresh deployment</div>
+    <pre class="code-block"><span class="com"># <span class="ar-c">١. شغّل التدريب وأنتج .joblib</span></span>
+$ python train_model.py
+
+<span class="com"># <span class="ar-c">٢. ولّد ملصق الثقة (مرّة واحدة لكلّ مجموعة أثر)</span></span>
+$ python intent_engine.py --generate-checksums
+<span class="str">✓ wrote /path/to/artifacts/checksums.json</span>
+<span class="str">  Commit it now: git add artifacts/checksums.json && git commit -m 'Add artifact trust anchor'</span>
+
+<span class="com"># <span class="ar-c">٣. تثبيت في git</span></span>
+$ git add artifacts/checksums.json
+$ git commit -m <span class="str">"Add v3.0 artifact trust anchor"</span>
+
+<span class="com"># <span class="ar-c">٤. الآن يعمل المحرّك واللوحة</span></span>
+$ streamlit run run_dashboard.py</pre>
+</section>
+
+<!-- 4. DUAL-WRITE -->
+<section>
+    <div class="section-head"><span class="section-num">04</span><h2>Dual-write PII masking <span class="ar" dir="rtl">/ كتابة مزدوجة لإخفاء PII</span></h2></div>
+
+    <div class="bicol">
+        <div>
+            <div class="col-label">English</div>
+            <p>v2.1 masked PII at the dashboard's presentation boundary. v2.2 moves the masking up to the engine's write path and stores BOTH columns: <code>text</code> (raw, sanitized) and <code>masked_text</code> (raw with PII patterns replaced by <code>[EMAIL]</code> / <code>[PHONE]</code> / <code>[SAUDI_ID]</code>, also sanitized).</p>
+            <p>The dashboard renders the pre-computed <code>masked_text</code> column directly — no per-render regex pass, no Streamlit-side cost. The operator can still inspect raw originals via SQL on the <code>text</code> column for HITL review and retraining workflows. CSV download also pulls from <code>masked_text</code>, so any export the dashboard produces is already redacted.</p>
+            <p>Order of operations matters: sanitize FIRST, then mask. The sanitizer strips control bytes and BiDi overrides; PII regexes then run on clean strings and can't be tricked by control-byte splicing (an attacker can't hide an email behind a U+202E to evade the mask).</p>
+        </div>
+        <div class="col-ar" lang="ar">
+            <div class="col-label">العربية</div>
+            <p>v2.1 أخفى PII على حدود عرض اللوحة. v2.2 يرفع الإخفاء إلى مسار كتابة المحرّك ويخزّن الحقلَين: <code>text</code> (خام + سانيتايز) و<code>masked_text</code> (خام مع PII مُستبدَل بـ<code>[EMAIL]</code>/<code>[PHONE]</code>/<code>[SAUDI_ID]</code>، أيضاً سانيتايز).</p>
+            <p>اللوحة تعرض حقل <code>masked_text</code> المحسوب مسبقاً مباشرة — بلا تمرير regex لكلّ عرض. المشغّل يستطيع فحص الأصل عبر SQL على عمود <code>text</code> لمراجعة HITL وإعادة التدريب. تصدير CSV يأتي من <code>masked_text</code> أيضاً.</p>
+            <p>الترتيب مهمّ: تطهير أوّلاً ثمّ إخفاء. التطهير يُزيل بايتات التحكّم وأوامر BiDi، ثمّ تعمل regex على سلاسل نظيفة ولا يمكن خداعها بإدراج بايت تحكّم (مهاجم لا يستطيع إخفاء بريد خلف U+202E للتهرّب).</p>
+        </div>
+    </div>
+
+    <div class="code-caption" style="margin-top:32px;">Example: what gets stored in the DB</div>
+    <pre class="code-block">id | text                                       | masked_text
+---+--------------------------------------------+--------------------------------------
+ 7 | ahmad@example.com بخصوص شكوى              | <span class="hl">[EMAIL]</span> بخصوص شكوى
+ 9 | متابعة hosam@gmail.com please              | متابعة <span class="hl">[EMAIL]</span> please
+10 | Multi PII: contact@x.co and 0551112222     | Multi PII: <span class="hl">[EMAIL]</span> and <span class="hl">[PHONE]</span>
+
+<span class="com"># <span class="ar-c">تحقّق من النزاهة بـ SQL مباشر:</span></span>
+sqlite> <span class="sql">SELECT</span> COUNT(*) <span class="sql">FROM</span> predictions <span class="sql">WHERE</span> masked_text <span class="sql">LIKE</span> <span class="str">'%@%'</span>;
+0                          <span class="com"># <span class="ar-c">لا تسريب بريد في الحقل المُخفي</span></span></pre>
+</section>
+
+<!-- 5. TESTS -->
+<section>
+    <div class="section-head"><span class="section-num">05</span><h2>Test matrix <span class="ar" dir="rtl">/ مصفوفة الاختبارات</span></h2></div>
+
+    <div class="tests">
+        <div class="test red">
+            <div class="test-id">strict-require: no manifest</div>
+            <div class="test-in">delete checksums.json</div>
+            <div class="test-out">→ <strong>IntegrityError</strong> · REFUSING TO START</div>
+        </div>
+        <div class="test">
+            <div class="test-id">bootstrap CLI</div>
+            <div class="test-in">--generate-checksums</div>
+            <div class="test-out">→ checksums.json written · 3 entries</div>
+        </div>
+        <div class="test red">
+            <div class="test-id">SHA-256 tamper</div>
+            <div class="test-in">append 1 byte to .joblib</div>
+            <div class="test-out">→ <strong>IntegrityError</strong> at load</div>
+        </div>
+        <div class="test">
+            <div class="test-id">SQLite schema</div>
+            <div class="test-in">open new predictions.db</div>
+            <div class="test-out">→ 1 table + 3 indexes auto-created</div>
+        </div>
+        <div class="test">
+            <div class="test-id">dual-write</div>
+            <div class="test-in">ahmad@example.com (HITL row)</div>
+            <div class="test-out">text retains email, masked_text has <strong>[EMAIL]</strong></div>
+        </div>
+        <div class="test">
+            <div class="test-id">concurrent writes</div>
+            <div class="test-in">10 threads × 50 INSERTs</div>
+            <div class="test-out">→ <strong>500/500</strong> rows, 0 errors, ~30s</div>
+        </div>
+        <div class="test">
+            <div class="test-id">read-only enforcement</div>
+            <div class="test-in">INSERT via dashboard's RO conn</div>
+            <div class="test-out">→ <strong>readonly database</strong> error</div>
+        </div>
+        <div class="test">
+            <div class="test-id">cache fingerprint</div>
+            <div class="test-in">no INSERT between renders</div>
+            <div class="test-out">→ <strong>cache HIT</strong> (no SQL query)</div>
+        </div>
+        <div class="test">
+            <div class="test-id">JSONL migration</div>
+            <div class="test-in">--migrate-jsonl old.jsonl</div>
+            <div class="test-out">→ 3 records imported, masked at migrate-time</div>
+        </div>
+        <div class="test red">
+            <div class="test-id">pydantic sentiment</div>
+            <div class="test-in">sentiment_score=6</div>
+            <div class="test-out">→ <strong>UNKNOWN</strong> · Schema_Validation_Failed</div>
+        </div>
+        <div class="test amber">
+            <div class="test-id">batch partial</div>
+            <div class="test-in">5 valid + 3 invalid</div>
+            <div class="test-out">→ <strong>8/8</strong> results (no abort)</div>
+        </div>
+        <div class="test">
+            <div class="test-id">log injection sanitize</div>
+            <div class="test-in">hello\\nworld</div>
+            <div class="test-out">DB stores <strong>'hello�world'</strong></div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. DIFF FROM v2.1 -->
+<section>
+    <div class="section-head"><span class="section-num">06</span><h2>What changed from v2.1 <span class="ar" dir="rtl">/ ما تغيّر عن v2.1</span></h2></div>
+
+    <table class="diff">
+        <thead>
+            <tr>
+                <th>Concern</th>
+                <th>v2.1</th>
+                <th>v2.2</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Persistence</td>
+                <td>predictions_log.jsonl + portalocker</td>
+                <td>predictions.db (SQLite WAL + BEGIN IMMEDIATE)</td>
+            </tr>
+            <tr>
+                <td>Concurrency control</td>
+                <td>portalocker.Lock(LOCK_EX|LOCK_NB)</td>
+                <td>sqlite3 BEGIN IMMEDIATE + busy_timeout</td>
+            </tr>
+            <tr>
+                <td>Dashboard data access</td>
+                <td>line-by-line JSONL parse</td>
+                <td>pd.read_sql_query (read-only URI)</td>
+            </tr>
+            <tr>
+                <td>Cache fingerprint</td>
+                <td>(mtime, size)</td>
+                <td>(mtime, size, row_count)</td>
+            </tr>
+            <tr>
+                <td>Integrity posture</td>
+                <td>generate-and-warn on first load</td>
+                <td>strict-require + --generate-checksums CLI</td>
+            </tr>
+            <tr>
+                <td>PII mask location</td>
+                <td>dashboard render-time</td>
+                <td>engine write-time → masked_text column</td>
+            </tr>
+            <tr>
+                <td>HITL table source</td>
+                <td>mask_pii(text) per-render</td>
+                <td>row.masked_text (pre-computed)</td>
+            </tr>
+            <tr>
+                <td>Dependencies</td>
+                <td>portalocker + pydantic + transitives</td>
+                <td>pydantic + transitives (portalocker removed)</td>
+            </tr>
+            <tr>
+                <td>CLI flags</td>
+                <td>--text / --input / --info</td>
+                <td>+ --generate-checksums, + --migrate-jsonl</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- 7. CAVEATS -->
+<section>
+    <div class="section-head"><span class="section-num">07</span><h2>Honest caveats <span class="ar" dir="rtl">/ تحفّظات صادقة</span></h2></div>
+
+    <div class="callout danger">
+        <div class="callout-title">✗ Fresh deployments WILL fail on first start</div>
+        <p><strong>EN:</strong> By design — strict-require means an unbootstrapped checkout cannot load the model. The error message includes the exact bootstrap command. CI/CD pipelines that train new models must run <code>--generate-checksums</code> as a post-train step and commit the result before any deploy stage. There is no escape valve.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> هذا متعمَّد — الإلزام الصارم يعني أنّ نسخة لم تُمهَّد لن تُحمِّل النموذج. رسالة الخطأ تتضمّن أمر التمهيد بالضبط. خطوط CI/CD التي تُدرّب نماذج جديدة يجب أن تُشغّل <code>--generate-checksums</code> بعد التدريب وتُثبّت النتيجة قبل أيّ نشر.</p>
+    </div>
+
+    <div class="callout">
+        <div class="callout-title">⚠ masked_text is computed ONCE at write-time</div>
+        <p><strong>EN:</strong> If the PII regex patterns change later, existing rows keep their old masked_text. Re-running migration is the operator's responsibility (a one-time UPDATE statement: <code>UPDATE predictions SET masked_text = mask_pii(text)</code> — but mask_pii lives in Python, so it's a script not a SQL function). Document this in your runbook.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> إن تغيّرت أنماط PII لاحقاً، الصفوف الموجودة تبقى بقيمتها القديمة. إعادة المعالجة مسؤوليّة المشغّل (UPDATE واحد). وثّق ذلك في دليل التشغيل.</p>
+    </div>
+
+    <div class="callout info">
+        <div class="callout-title">ℹ JSONL is NOT auto-migrated</div>
+        <p><strong>EN:</strong> An existing <code>predictions_log.jsonl</code> from v2.0/v2.1 stays on disk untouched. To import it, run <code>python intent_engine.py --migrate-jsonl /path/to/predictions_log.jsonl</code>. The migration recomputes <code>masked_text</code> for each legacy record so older rows get the same dual-write treatment as new ones.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> <code>predictions_log.jsonl</code> من v2.0/v2.1 يبقى على القرص بلا مساس. لاستيراده، شغّل <code>--migrate-jsonl</code>. تُعاد حسابة <code>masked_text</code> لكلّ سجلّ قديم.</p>
+    </div>
+
+    <div class="callout">
+        <div class="callout-title">⚠ SQLite is single-host; the database file is the single source of truth</div>
+        <p><strong>EN:</strong> WAL mode handles many concurrent writers from the same machine, but the DB doesn't replicate across hosts. If you scale to multi-machine inference, you'll need either (a) all hosts mounting the same network filesystem with file locking semantics (risky), (b) a centralized Postgres / MySQL, or (c) a queue between hosts and a single writer process. v2.2 ships the single-host path; the schema and code are portable if you migrate later.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> SQLite للمضيف الواحد. وضع WAL يتعامل مع كتّاب متزامنين كثيرين من نفس الجهاز، لكنّ القاعدة لا تتكرّر عبر مضيفين. للتوسّع متعدّد الأجهزة، تحتاج Postgres مركزيّاً أو طابوراً مع كاتب وحيد.</p>
+    </div>
+
+    <div class="callout success">
+        <div class="callout-title">✓ Albayan visual identity unchanged</div>
+        <p><strong>EN:</strong> The dashboard CSS, layout, palette, typography, and panel structure are identical to v2.1. Only the data source changes (SQLite query replaces JSONL parse) and a small "🗄 SQLite" badge appears next to the version badge. The "🛡 PII masked" badge text changes from "in HITL view" to "dual-write masked" to reflect the new architecture.</p>
+        <p class="ar" lang="ar"><strong>ع:</strong> CSS اللوحة وتخطيطها وألوانها وطباعتها وبنيتها مطابقة لـv2.1. مصدر البيانات وحده يتغيّر، وشارة <code>🗄 SQLite</code> صغيرة تظهر بجوار شارة الإصدار.</p>
+    </div>
+</section>
+
+<!-- 8. DELIVERABLES -->
+<section>
+    <div class="section-head"><span class="section-num">08</span><h2>Deliverables <span class="ar" dir="rtl">/ المسلَّمات</span></h2></div>
+
+    <table class="files">
+        <thead><tr><th>File</th><th>Purpose</th><th>Δ from v2.1</th></tr></thead>
+        <tbody>
+            <tr><td class="k">intent_engine/intent_engine.py</td><td>Singleton core · SQLite persist · strict-require · dual-write</td><td>portalocker→sqlite3, generate-and-warn→strict, +masked_text column, +CLI flags</td></tr>
+            <tr><td class="k">intent_engine/run_dashboard.py</td><td>Reads predictions.db (RO URI), renders masked_text directly</td><td>pd.read_sql_query, +SQLite badge, fingerprint w/ row count</td></tr>
+            <tr><td class="k">intent_engine/requirements.txt</td><td>Production dependencies (portalocker removed)</td><td>- portalocker (sqlite3 is stdlib)</td></tr>
+            <tr><td class="k">intent_engine/artifacts/checksums.json</td><td>Trust anchor — operator must commit to VCS</td><td>required to start (was optional)</td></tr>
+            <tr><td class="k">intent_engine/predictions.db</td><td>SQLite database (auto-created on first run)</td><td>NEW (replaces predictions_log.jsonl)</td></tr>
+            <tr><td class="k">intent_engine/legacy/</td><td>Java + FastAPI sidecar (still archived)</td><td>—</td></tr>
+            <tr><td class="k">intent_engine/docs/intent_engine_report.html</td><td>This document — bilingual EN/AR architecture report</td><td>UPDATED for v2.2</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>
+    <span>INTENT ENGINE v2.2 · SQLITE + STRICT-REQUIRE + DUAL-WRITE · BILINGUAL REPORT</span>
+    <span class="ar" lang="ar">محرّك النوايا · SQLite + إلزام صارم + كتابة مزدوجة · ٢٠٢٦</span>
+</footer>
+
+</div>
+</body>
+</html>

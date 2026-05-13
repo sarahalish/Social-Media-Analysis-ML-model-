@@ -1,0 +1,208 @@
+Good question, and a deeper one than it looks. Let me teach you how the pipeline actually works so you can retrain on any new dataset confidently.
+
+The mental model first
+Your project has two completely separate systems:
+
+The training pipeline (Phases 1-4 in scripts/) — produces the .joblib files in artifacts/. Runs occasionally, on a developer machine.
+The inference engine (Phase 5-6) — loads those .joblib files and classifies new comments. Runs in production.
+
+They share artifacts and nothing else. The engine you've been using doesn't train. The training scripts don't classify. Understanding this separation is everything.
+NEW DATASET (CSV)
+       │
+       ▼
+┌────────────────────────────────────────────┐
+│  scripts/data_scrubbing.py                 │  ← Phase 2: clean the data
+└────────────────────────────────────────────┘
+       │  cleaned CSV
+       ▼
+┌────────────────────────────────────────────┐
+│  scripts/train_model.py                    │  ← Phase 4: train the model
+└────────────────────────────────────────────┘
+       │  produces:
+       │    artifacts/intent_classifier_lr.joblib
+       │    artifacts/intent_label_encoder.joblib
+       │    artifacts/training_metadata.json
+       ▼
+┌────────────────────────────────────────────┐
+│  intent_engine.py --generate-checksums     │  ← Phase 5: trust anchor
+└────────────────────────────────────────────┘
+       │  produces:
+       │    artifacts/checksums.json
+       ▼
+┌────────────────────────────────────────────┐
+│  intent_engine.py --input new_data.csv     │  ← Phase 5: classify
+│  streamlit run bi_dashboard.py             │  ← Phase 6: visualize
+└────────────────────────────────────────────┘
+Same labels (Praise, Complaint, Inquiry, Job_Request) means you don't change the label set. You just give the model new training examples to learn from.
+
+What "new dataset, new purpose, same labels" means in practice
+Your current model was trained on synthetic Dunkin' KSA comments. If you now want it to classify, say, McDonald's KSA comments — or Almarai dairy products, or a different campaign — the labels stay the same but the vocabulary the model has learned is wrong. McDonald's Job_Request comments don't mention "barista" or "espresso machine."
+You have two real options:
+Option A — Replace the training set entirely. Throw out the synthetic Dunkin' data, train fresh on your new labeled data. Best accuracy on the new domain, complete loss of generalization to the old one.
+Option B — Augment. Keep the synthetic Dunkin' data AND add your new labeled data. Model learns both domains. Lower peak accuracy on either but more robust.
+Most teams start with B because it's safer. The training script doesn't enforce either choice — it just trains on whatever CSV you give it.
+
+What your new dataset needs to look like
+A CSV with at minimum two columns:
+ColumnWhatRequired?textThe comment to classifyYesintentThe gold label — must be exactly one of: Praise, Complaint, Inquiry, Job_RequestYessentiment_scoreInteger 1-5 (1=very negative, 5=very positive)Optional, defaults to 3
+That's it. UTF-8 encoding. No other columns required (extras are ignored by training).
+csvtext,intent,sentiment_score
+"المكان نظيف والخدمة ممتازة",Praise,5
+"الطلب تأخر ساعة كاملة",Complaint,2
+"متى موعد افتتاح الفرع الجديد؟",Inquiry,3
+"هل عندكم وظائف شاغرة؟",Job_Request,3
+Critical constraints on the labels:
+
+Spelling must match exactly — Praise not praise, Job_Request not JobRequest or Job Request
+Each label needs at least 30 examples for the model to learn anything stable
+Ideally balanced — roughly equal counts per label. If one label has 500 examples and another has 20, the model will be heavily biased toward the majority class
+Real-world distribution doesn't have to be balanced, but training data does
+
+
+The actual workflow — step by step
+I'll show you what to type, what to expect to see, and why each step matters.
+Step 0 — Snapshot what you have now
+Before retraining, save your current artifacts. If the retrain produces a worse model, you want to be able to roll back.
+powershellcd intent_engine
+
+# Backup the current model files
+Copy-Item artifacts\intent_classifier_lr.joblib  artifacts\intent_classifier_lr.joblib.backup
+Copy-Item artifacts\intent_label_encoder.joblib  artifacts\intent_label_encoder.joblib.backup
+Copy-Item artifacts\training_metadata.json       artifacts\training_metadata.json.backup
+Copy-Item artifacts\checksums.json               artifacts\checksums.json.backup
+The training script will overwrite these. If you skip this backup and the retrain is worse, you'll have to re-run the original training to get back — which only works if you still have the original training CSV.
+Step 1 — Prepare your new labeled CSV
+Put your labeled data anywhere you like. For this guide I'll assume it's at C:\Users\sarah\Desktop\new_training_data.csv.
+Quick sanity checks you should run before training:
+powershell# Confirm the CSV opens and has the expected columns
+python -c "import pandas as pd; df = pd.read_csv(r'C:\Users\sarah\Desktop\new_training_data.csv'); print(df.shape); print(df.columns.tolist()); print(df['intent'].value_counts())"
+You want to see something like:
+(450, 3)
+['text', 'intent', 'sentiment_score']
+intent
+Complaint      120
+Praise         115
+Inquiry        110
+Job_Request    105
+If any label has fewer than 30 examples, stop and collect more before training. The model won't learn that label reliably.
+Step 2 — Optionally scrub the data first
+If your new dataset is raw (scraped from TikTok, has HTML noise, duplicates, bot accounts), run it through the Phase 2 scrubber before training. If it's already hand-curated clean data, skip this step.
+powershellpython scripts/data_scrubbing.py --input "C:\Users\sarah\Desktop\new_training_data.csv" --output "C:\Users\sarah\Desktop\new_training_clean.csv"
+Read the output — it will tell you how many rows got dropped for being duplicates, too short, suspected bots, etc. If it drops more than 20%, your raw data has quality issues worth investigating before training on it.
+Step 3 — Train the model
+This is the actual retraining step.
+powershellpython scripts/train_model.py --input "C:\Users\sarah\Desktop\new_training_clean.csv"
+What happens internally (so you know what to expect):
+
+Loads your CSV
+Splits 80/20 into train/test
+Builds two TF-IDF vectorizers (word-level + character-level for Arabic morphology)
+Trains a Logistic Regression classifier on the train split
+Evaluates on the held-out 20% — prints precision, recall, F1 per intent
+Saves the new .joblib files to artifacts/
+
+You'll see output like:
+                precision  recall  f1-score  support
+   Complaint        0.84    0.79      0.81       24
+     Inquiry        0.91    0.86      0.88       22
+ Job_Request        0.88    0.95      0.91       21
+      Praise        0.83    0.87      0.85       23
+
+    accuracy                          0.87       90
+   macro avg        0.87    0.87      0.86       90
+weighted avg        0.87    0.87      0.86       90
+Read these numbers carefully:
+
+Below 0.65 macro F1 = the model didn't really learn. Either bad labels, too little data, or labels overlap semantically.
+0.65-0.80 = working but mediocre. Often fine for a real-data starting point.
+Above 0.85 = solid, especially if it's not "too perfect" (above 0.95 on small data usually means data leakage or the test set is too easy).
+
+If the scores are bad, your training data needs work. Going forward in the pipeline with bad training results just produces a worse-than-current model.
+The script also writes a Phase 4 HTML report at docs/reports/train_report.html — open it for the full breakdown including confusion matrix.
+Step 4 — Regenerate the trust anchor
+The engine refuses to load .joblib files whose SHA-256 doesn't match checksums.json. After retraining, the files have new hashes, so you need to bootstrap a new trust anchor.
+powershellpython intent_engine.py --generate-checksums
+Output:
+✓ wrote artifacts\checksums.json
+  Commit it now: git add artifacts\checksums.json && git commit -m 'Add artifact trust anchor'
+If you skip this step, the engine will refuse to start with:
+IntegrityError: REFUSING TO START: SHA-256 mismatch for intent_classifier_lr.joblib
+That error means "the file changed since checksums.json was written" — exactly what you want it to mean. Just run --generate-checksums again.
+Step 5 — Smoke-test the new model
+Before classifying your real data, sanity-check that the model loads and predicts something reasonable:
+powershellpython intent_engine.py --text "والله قهوة الفرع حلوة" --sentiment 5
+You should see a JSON response with predicted_intent, confidence, etc. If the engine loads without errors and gives back a label, your retrain succeeded structurally. The label being correct is a separate quality question.
+Also useful — classify a batch of held-out examples you know the labels for and eyeball whether the model gets them right:
+powershell# Run a quick eval (only works if you have a CSV with 'text' and known 'intent' columns)
+python intent_engine.py --input "C:\path\to\holdout_data.csv"
+Then open data\predictions.db in any SQLite viewer and compare predicted_intent to the true labels in your CSV.
+Step 6 — Use the engine normally
+From this point everything works exactly like before:
+powershell# Wipe old predictions so the new model's output is clean
+Remove-Item data\predictions.db* -ErrorAction SilentlyContinue
+
+# Classify your real data
+python intent_engine.py --input "C:\path\to\real_data.csv"
+
+# View
+python -m streamlit run bi_dashboard.py
+The engine doesn't know it's a different model. It just loads whatever's in artifacts/, verifies the checksums, and runs inference.
+
+Rolling back if something goes wrong
+If the new model is worse than the old one (lower accuracy, weird predictions, missing labels), restore the backups from Step 0:
+powershellcd intent_engine
+
+Move-Item artifacts\intent_classifier_lr.joblib.backup  artifacts\intent_classifier_lr.joblib  -Force
+Move-Item artifacts\intent_label_encoder.joblib.backup  artifacts\intent_label_encoder.joblib  -Force
+Move-Item artifacts\training_metadata.json.backup       artifacts\training_metadata.json       -Force
+Move-Item artifacts\checksums.json.backup               artifacts\checksums.json               -Force
+Engine boots back into the prior model state with no other side effects. The predictions.db is unaffected — it just keeps appending predictions from whatever model is currently loaded.
+
+Things people get wrong on their first retrain
+Mistake 1 — Forgetting to regenerate checksums.json. Engine refuses to start. Just run --generate-checksums and you're good.
+Mistake 2 — Label spelling drift. A CSV with intent="praise" (lowercase) trains a model with a label praise instead of Praise. The engine's label encoder then produces predictions the BI dashboard doesn't recognize. Always exactly match the four canonical labels.
+Mistake 3 — Mixing dialects without enough examples. Training on 50 Saudi + 5 Egyptian + 5 Levantine examples per label produces a model that's confused by everything except Saudi. Either include enough examples per dialect or stick to one.
+Mistake 4 — Tiny training sets. Below ~30 examples per label, train/test scores look misleadingly good (high variance on small data). Get more data before drawing conclusions.
+Mistake 5 — Not rolling back when accuracy drops. People retrain, see worse numbers, but ship anyway because they invested the time. Roll back. Iterate on the data, not the metrics.
+Mistake 6 — Retraining without active learning. If you've been running the engine in production for a while, your predictions.db already has rows the operators reviewed via the BI dashboard's Active Learning panel. Export those first:
+powershellpython export_for_retraining.py
+That gives you a CSV of VERIFIED rows — real-world labeled data, much higher value than synthetic. Append it to your new training set before retraining.
+
+Putting it all together — the canonical workflow
+For a "retrain on a new dataset with same labels" job, the full sequence is:
+powershellcd intent_engine
+
+# 0. Backup current model (REQUIRED — don't skip)
+Copy-Item artifacts\intent_classifier_lr.joblib artifacts\intent_classifier_lr.joblib.backup
+Copy-Item artifacts\intent_label_encoder.joblib artifacts\intent_label_encoder.joblib.backup
+Copy-Item artifacts\training_metadata.json      artifacts\training_metadata.json.backup
+Copy-Item artifacts\checksums.json              artifacts\checksums.json.backup
+
+# 1. Sanity-check your CSV
+python -c "import pandas as pd; df = pd.read_csv('your_data.csv'); print(df['intent'].value_counts())"
+
+# 2. Optional: scrub raw scraped data
+python scripts/data_scrubbing.py --input your_data.csv --output your_data_clean.csv
+
+# 3. Optional: pull in any verified active-learning rows
+python export_for_retraining.py
+# then merge that CSV with your training set however you prefer
+
+# 4. Train
+python scripts/train_model.py --input your_data_clean.csv
+
+# 5. Read the train_report.html — is the model actually good?
+# Open docs/reports/train_report.html
+
+# 6. New trust anchor
+python intent_engine.py --generate-checksums
+
+# 7. Smoke test
+python intent_engine.py --text "test text" --sentiment 3
+
+# 8. Use normally
+Remove-Item data\predictions.db* -ErrorAction SilentlyContinue
+python intent_engine.py --input new_real_data.csv
+python -m streamlit run bi_dashboard.py
+That's the entire mental model. The engine never trains. The trainer never serves. Artifacts flow one way, and the trust anchor (checksums.json) is what binds them — every retrain ends with --generate-checksums, no exceptions.
+If something doesn't behave as documented, the engine logs are verbose and the error messages explicit. Read them — they almost always tell you exactly what's wrong (file not found, schema mismatch, checksum failure, label mismatch). The pipeline is designed to fail loudly rather than silently produce wrong predictions.

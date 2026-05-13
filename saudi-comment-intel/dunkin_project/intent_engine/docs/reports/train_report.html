@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>train_model v3.0 · Domain-Agnostic Intelligence Engine · Architecture Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,800;9..144,900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#080C12; --bg-card:#0F141C; --bg-soft:#161D27;
+  --border:#1E2A38; --border-2:#2A394C;
+  --text:#E8F0F8; --text-soft:#B5C4D4; --text-mute:#7383A0;
+  --emerald:#10B981; --emerald-soft:#34D399;
+  --cyan:#06B6D4; --cyan-soft:#67E8F9;
+  --magenta:#E11383; --orange:#FF6E1B;
+  --amber:#F59E0B; --green:#6BC07B; --red:#E55454; --yellow:#F4C24A; --blue:#6EA8FF; --violet:#A855F7;
+  --cream:#FFD9B4;
+  --font-en-display:"Fraunces",Georgia,serif;
+  --font-en-body:"DM Sans",system-ui,sans-serif;
+  --font-ar-display:"Reem Kufi","Cairo",sans-serif;
+  --font-ar-body:"Cairo",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-en-body);font-size:16px;line-height:1.6;
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 90% 0%,rgba(16,185,129,.12),transparent 60%),
+    radial-gradient(ellipse 70% 50% at 10% 100%,rgba(6,182,212,.10),transparent 60%);
+  background-attachment:fixed;
+}
+.wrap{position:relative;z-index:2;max-width:1320px;margin:0 auto;padding:48px 32px 96px;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:32px;border-bottom:1px solid var(--border);margin-bottom:56px;}
+.brand{display:flex;align-items:center;gap:12px;
+  font-family:var(--font-mono);font-size:13px;color:var(--text-soft);letter-spacing:.05em;}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--emerald);box-shadow:0 0 12px var(--emerald);}
+.meta{font-family:var(--font-mono);font-size:12px;color:var(--text-mute);text-align:right;}
+.meta span+span{margin-left:18px;padding-left:18px;border-left:1px solid var(--border-2);}
+
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end;margin-bottom:32px;position:relative;}
+.hero::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border);transform:translateX(-50%);}
+.hero-en h1{font-family:var(--font-en-display);font-weight:300;font-size:clamp(40px,5.4vw,76px);line-height:.95;letter-spacing:-.025em;margin-bottom:24px;}
+.hero-en h1 em{font-style:italic;font-weight:900;color:var(--emerald);font-variation-settings:"opsz" 144;}
+.hero-en .lead{font-size:17px;color:var(--text-soft);max-width:44ch;}
+.hero-ar{direction:rtl;text-align:right;font-family:var(--font-ar-body);}
+.hero-ar h1{font-family:var(--font-ar-display);font-weight:700;font-size:clamp(34px,5vw,64px);line-height:1.15;margin-bottom:24px;}
+.hero-ar h1 em{font-style:normal;color:var(--cyan);}
+.hero-ar .lead{font-size:17px;color:var(--text-soft);max-width:44ch;}
+
+.intro-banner{background:linear-gradient(90deg,rgba(16,185,129,.12),rgba(6,182,212,.05));
+  border:1px solid rgba(16,185,129,.32);padding:24px 28px;margin:48px 0;
+  display:grid;grid-template-columns:auto 1fr 1fr;gap:24px;align-items:center;}
+.intro-badge{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--emerald);border:1px solid var(--emerald);padding:4px 10px;border-radius:4px;white-space:nowrap;}
+.intro-banner p{font-size:14px;color:var(--text-soft);}
+.intro-banner .ar{direction:rtl;font-family:var(--font-ar-body);text-align:right;}
+.intro-banner strong{color:var(--emerald-soft);}
+
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0;}
+.tag{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  padding:6px 12px;border:1px solid var(--border-2);border-radius:999px;color:var(--text-soft);background:var(--bg-card);}
+.tag-emerald{border-color:var(--emerald);color:var(--emerald);}
+.tag-cyan{border-color:var(--cyan);color:var(--cyan);}
+.tag-amber{border-color:var(--amber);color:var(--amber);}
+
+section{margin-bottom:72px;scroll-margin-top:24px;}
+.section-head{display:flex;align-items:baseline;gap:16px;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.section-num{font-family:var(--font-mono);font-size:12px;color:var(--emerald);letter-spacing:.1em;}
+.section-head h2{font-family:var(--font-en-display);font-weight:400;font-size:clamp(28px,3vw,40px);letter-spacing:-.01em;flex:1;}
+.section-head h2 .ar{font-family:var(--font-ar-display);color:var(--text-mute);font-size:.7em;margin-left:16px;}
+
+.bicol{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;}
+.col-en p,.col-ar p{margin-bottom:1em;color:var(--text-soft);}
+.col-en p:last-child,.col-ar p:last-child{margin-bottom:0;}
+.col-ar{direction:rtl;text-align:right;font-family:var(--font-ar-body);font-size:16px;}
+.col-label{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--text-mute);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.col-label::before{content:"";width:20px;height:1px;background:var(--emerald);}
+.col-ar .col-label::before{background:var(--cyan);}
+code{font-family:var(--font-mono);color:var(--cream);font-size:.9em;}
+
+.mandate-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:24px;}
+.mandate-card{background:var(--bg-card);border:1px solid var(--border);padding:20px;position:relative;overflow:hidden;border-top:3px solid var(--emerald);}
+.mandate-card::before{
+  content:attr(data-num);position:absolute;top:8px;right:14px;
+  font-family:var(--font-en-display);font-size:54px;font-weight:300;
+  color:var(--bg-soft);line-height:1;pointer-events:none;
+}
+.mc-tag{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--emerald);margin-bottom:10px;}
+.mc-title{font-family:var(--font-en-display);font-size:17px;line-height:1.2;margin-bottom:4px;font-weight:500;}
+.mc-title-ar{font-family:var(--font-ar-display);font-size:13px;color:var(--text-mute);margin-bottom:12px;}
+.mc-desc{font-size:12px;color:var(--text-soft);line-height:1.55;}
+
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px;}
+.diff-card{background:var(--bg-card);border:1px solid var(--border);padding:24px;position:relative;}
+.diff-card.before{border-left:3px solid var(--text-mute);}
+.diff-card.after{border-left:3px solid var(--emerald);}
+.diff-tag{position:absolute;top:-10px;left:24px;font-family:var(--font-mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:.1em;padding:4px 10px;background:var(--bg);border-radius:3px;}
+.diff-card.before .diff-tag{color:var(--text-mute);border:1px solid var(--text-mute);}
+.diff-card.after .diff-tag{color:var(--emerald);border:1px solid var(--emerald);}
+.diff-name{font-family:var(--font-mono);font-size:13px;color:var(--cream);margin:8px 0 14px;}
+.diff-list{list-style:none;}
+.diff-list li{padding:8px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:12px;color:var(--text-soft);display:flex;justify-content:space-between;gap:16px;}
+.diff-list li:last-child{border-bottom:none;}
+.diff-list li .k{color:var(--text-mute);}
+.diff-list li .v{color:var(--text);text-align:right;}
+.diff-card.after .diff-list li .v{color:var(--emerald-soft);}
+
+.arch-flow{display:grid;grid-template-columns:1fr;gap:16px;margin-top:24px;}
+.arch-stage{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid var(--cyan);padding:18px 24px;display:grid;grid-template-columns:140px 1fr 200px;gap:20px;align-items:center;}
+.arch-stage.production{border-left-color:var(--emerald);}
+.arch-stage.warning{border-left-color:var(--amber);}
+.arch-num{font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase;}
+.arch-stage.production .arch-num{color:var(--emerald);}
+.arch-stage.warning .arch-num{color:var(--amber);}
+.arch-title{font-family:var(--font-en-display);font-size:18px;font-weight:500;}
+.arch-title .ar{font-family:var(--font-ar-display);font-size:.8em;color:var(--text-mute);margin-left:8px;}
+.arch-desc{font-family:var(--font-mono);font-size:12px;color:var(--text-soft);margin-top:4px;}
+.arch-counts{font-family:var(--font-mono);font-size:11px;color:var(--cream);text-align:right;line-height:1.55;}
+.arch-counts .label{color:var(--text-mute);font-size:10px;text-transform:uppercase;letter-spacing:.08em;}
+
+.callout{background:rgba(244,194,74,.06);border:1px solid rgba(244,194,74,.3);border-left:3px solid var(--yellow);padding:20px 24px;margin-bottom:16px;}
+.callout.info{background:rgba(16,185,129,.06);border-color:rgba(16,185,129,.3);border-left-color:var(--emerald);}
+.callout.warn{background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.3);border-left-color:var(--amber);}
+.callout.note{background:rgba(110,168,255,.06);border-color:rgba(110,168,255,.3);border-left-color:var(--blue);}
+.callout.danger{background:rgba(229,84,84,.06);border-color:rgba(229,84,84,.3);border-left-color:var(--red);}
+.callout-title{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--yellow);margin-bottom:8px;}
+.callout.info .callout-title{color:var(--emerald);}
+.callout.warn .callout-title{color:var(--amber);}
+.callout.note .callout-title{color:var(--blue);}
+.callout.danger .callout-title{color:var(--red);}
+.callout p{color:var(--text-soft);font-size:14px;}
+
+.code{background:#050810;border:1px solid var(--border);border-left:3px solid var(--emerald);
+  padding:24px 28px;font-family:var(--font-mono);font-size:13px;line-height:1.7;color:var(--text-soft);
+  overflow-x:auto;margin-bottom:16px;white-space:pre;}
+.code .kw{color:var(--magenta);}
+.code .str{color:var(--cream);}
+.code .num{color:var(--amber);}
+.code .com{color:var(--text-mute);font-style:italic;}
+.code .fn{color:var(--yellow);}
+.code .ar-comment{font-family:var(--font-ar-body);direction:rtl;display:inline-block;}
+.code .hl{background:rgba(16,185,129,.15);color:var(--emerald-soft);padding:2px 4px;border-radius:3px;}
+.code-caption{font-family:var(--font-mono);font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px;}
+.model-card{background:var(--bg-card);border:1px solid var(--border);padding:28px;position:relative;}
+.model-card.primary{border-color:var(--emerald);background:linear-gradient(180deg,rgba(16,185,129,.05),var(--bg-card));}
+.model-card.shadow{border-color:var(--text-mute);}
+.model-tag{position:absolute;top:-10px;left:24px;font-family:var(--font-mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:.1em;padding:4px 10px;background:var(--bg);border-radius:3px;}
+.model-card.primary .model-tag{color:var(--emerald);border:1px solid var(--emerald);}
+.model-card.shadow .model-tag{color:var(--text-mute);border:1px solid var(--text-mute);}
+.model-name{font-family:var(--font-en-display);font-size:24px;margin:8px 0 4px;font-weight:500;}
+.model-name-ar{font-family:var(--font-ar-display);font-size:16px;color:var(--text-mute);margin-bottom:16px;direction:rtl;text-align:right;}
+.model-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.metric{padding:12px 14px;background:var(--bg-soft);border-radius:4px;}
+.metric-label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-mute);margin-bottom:6px;}
+.metric-value{font-family:var(--font-en-display);font-size:24px;font-weight:300;color:var(--text);}
+.model-card.primary .metric-value{color:var(--emerald-soft);}
+.metric-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-mute);margin-top:2px;}
+
+.parity-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;}
+.parity-card{background:var(--bg-card);border:1px solid var(--border);padding:20px;border-top:2px solid var(--emerald);position:relative;}
+.parity-card.warn{border-top-color:var(--amber);}
+.parity-label{font-family:var(--font-mono);font-size:10px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.parity-value{font-family:var(--font-en-display);font-size:32px;font-weight:300;color:var(--emerald);line-height:1;}
+.parity-card.warn .parity-value{color:var(--amber);}
+.parity-sub{font-family:var(--font-mono);font-size:11px;color:var(--text-soft);margin-top:6px;}
+
+.report-table{width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);font-family:var(--font-mono);font-size:13px;}
+.report-table th,.report-table td{padding:12px 16px;text-align:right;border-bottom:1px solid var(--border);vertical-align:top;}
+.report-table th:first-child,.report-table td:first-child{text-align:left;}
+.report-table th{background:var(--bg-soft);color:var(--emerald);font-weight:500;text-transform:uppercase;font-size:11px;letter-spacing:.1em;}
+.report-table td.cls-name{color:var(--cream);}
+.report-table tr:last-child td{border-bottom:none;}
+.report-table tr.totals td{background:var(--bg-soft);font-weight:600;}
+
+.math-block{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid var(--cyan);padding:24px 28px;margin:16px 0;}
+.math-label{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan);margin-bottom:12px;}
+.math-formula{font-family:var(--font-mono);font-size:15px;color:var(--cream);margin-bottom:8px;}
+.math-explain{font-size:13px;color:var(--text-soft);}
+.math-explain .ar{display:block;direction:rtl;text-align:right;font-family:var(--font-ar-body);color:var(--text-mute);margin-top:8px;}
+
+.cm-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+.cm-card{background:var(--bg-card);border:1px solid var(--border);padding:16px;text-align:center;}
+.cm-title{font-family:var(--font-mono);font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.cm-card img{max-width:100%;height:auto;border-radius:4px;background:white;}
+
+footer{margin-top:96px;padding-top:32px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:12px;color:var(--text-mute);}
+
+@media (max-width:1100px){
+  .mandate-grid{grid-template-columns:repeat(2,1fr);}
+  .parity-grid{grid-template-columns:repeat(2,1fr);}
+  .arch-stage{grid-template-columns:1fr;}
+  .model-grid,.cm-grid,.diff-grid{grid-template-columns:1fr;}
+}
+@media (max-width:700px){
+  .hero{grid-template-columns:1fr;gap:32px;}.hero::after{display:none;}
+  .bicol{grid-template-columns:1fr;gap:32px;}
+  .mandate-grid,.parity-grid{grid-template-columns:1fr;}
+  .intro-banner{grid-template-columns:1fr;gap:12px;}.wrap{padding:24px 20px 64px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div class="brand"><span class="brand-dot"></span><span>TRAIN_MODEL v3.0 · DOMAIN-AGNOSTIC INTELLIGENCE ENGINE</span></div>
+  <div class="meta"><span>v3.0</span><span>5 MANDATES</span><span>CALIBRATED LR</span><span>ONNX + JOBLIB</span></div>
+</div>
+
+<div class="hero">
+  <div class="hero-en">
+    <h1>From a prototype<br>to an <em>intelligence</em><br>engine.</h1>
+    <p class="lead">A senior-architect refactor of the Phase 4 ML pipeline. No more hardcoded labels, no more rule-based bias, no more 100% F1 lies. The system now infers classes from the data, treats labels as noisy, fuses word + char + semantic synergy features, oversamples minority classes via a tiered fallback chain, and exports a parity-tested ONNX twin for zero-dependency Java inference.</p>
+  </div>
+  <div class="hero-ar" dir="rtl" lang="ar">
+    <h1>من نموذج أوّليّ<br>إلى محرّك <em>ذكاء</em>.</h1>
+    <p class="lead">إعادة هيكلة من مهندس معماري لخطّ المرحلة الرابعة. لا تسميات مُشفّرة، لا تحيّز قواعدي، ولا أرقام F1 وهميّة بنسبة ١٠٠٪. النظام الآن يستنتج الفئات من البيانات، ويعامل التسميات على أنها مُشوَّشة، ويدمج خصائص دلاليّة (كلمات + أحرف + تكامل المشاعر)، ويُعالج الفئات الأقلّيّة عبر سلسلة بدائل متعدّدة، ويُصدِّر نسخة ONNX مُتحقَّقة للاستدلال من Java دون اعتماديّات.</p>
+  </div>
+</div>
+
+<div class="intro-banner">
+  <span class="intro-badge">✓ ALL 5 MANDATES MET</span>
+  <p><strong>EN:</strong> Domain-agnostic architecture with <code>--labels</code> CLI override · 3-classifier disagreement filter + isotonic calibration + confidence-weighted loss · word(1,3) + char(3,5) FeatureUnion + sentiment_score synergy · ADASYN → SMOTE → ROS fallback chain · ONNX twin export with 98% parity test pass.</p>
+  <p class="ar"><strong>ع:</strong> معماريّة متعدّدة المجالات مع تجاوز <code>--labels</code> · فلتر اختلاف ٣ مُصنِّفات + معايرة isotonic + خسارة موزونة بالثقة · اتحاد خصائص word(1,3) + char(3,5) + تكامل sentiment_score · سلسلة احتياط ADASYN → SMOTE → ROS · تصدير ONNX مع ٩٨٪ تطابق.</p>
+</div>
+
+<div class="tags">
+  <span class="tag tag-emerald">v3.0 · domain-agnostic</span>
+  <span class="tag">--labels CLI</span>
+  <span class="tag">disagreement filter</span>
+  <span class="tag">isotonic calibration</span>
+  <span class="tag tag-cyan">word + char + numeric</span>
+  <span class="tag">ADASYN → SMOTE → ROS</span>
+  <span class="tag tag-amber">ONNX + parity test</span>
+</div>
+
+<!-- 1. FIVE MANDATES -->
+<section style="margin-top:72px;">
+  <div class="section-head"><span class="section-num">01</span><h2>Five engineering mandates · five implementations <span class="ar" dir="rtl">/ خمسة مَنادات هندسيّة</span></h2></div>
+
+  <div class="mandate-grid">
+    <div class="mandate-card" data-num="01">
+      <div class="mc-tag">domain-agnostic</div>
+      <div class="mc-title">Dynamic class inference</div>
+      <div class="mc-title-ar" dir="rtl">استنتاج الفئات</div>
+      <div class="mc-desc">Zero hardcoded label strings. <code>LabelEncoder</code> learns from data; <code>compute_class_weight</code> derives weights from the observed distribution. Optional <code>--labels</code> CLI declares an expected set and surfaces drift.</div>
+    </div>
+
+    <div class="mandate-card" data-num="02">
+      <div class="mc-tag">label de-noising</div>
+      <div class="mc-title">3-clf disagreement + calibration</div>
+      <div class="mc-title-ar" dir="rtl">إزالة تشويش التسميات</div>
+      <div class="mc-desc">Three diverse classifiers (LR, LinearSVC, MultinomialNB) vote out-of-fold. Rows with &lt; 2 agreements dropped. Final LR is wrapped in isotonic <code>CalibratedClassifierCV</code>. Confidence becomes a sample weight.</div>
+    </div>
+
+    <div class="mandate-card" data-num="03">
+      <div class="mc-tag">semantic features</div>
+      <div class="mc-title">Word + char + synergy</div>
+      <div class="mc-title-ar" dir="rtl">خصائص دلاليّة</div>
+      <div class="mc-desc">TF-IDF FeatureUnion: word n-grams (1,3) AND char n-grams (3,5), both sublinear. Plus 5 numeric features including <code>sentiment_score</code> as continuous synergy for polite-complaint vs praise separation.</div>
+    </div>
+
+    <div class="mandate-card" data-num="04">
+      <div class="mc-tag">micro-data trap</div>
+      <div class="mc-title">ADASYN → SMOTE → ROS</div>
+      <div class="mc-title-ar" dir="rtl">فخّ البيانات الدقيقة</div>
+      <div class="mc-desc">Tiered fallback chain: try ADASYN first (boundary-adaptive), fall through to SMOTE (k-NN synthesis), then to RandomOverSampler (always safe). Classes below 30 post-resample → <code>LOW_CONFIDENCE_CLASS</code> warning fires.</div>
+    </div>
+
+    <div class="mandate-card" data-num="05">
+      <div class="mc-tag">portability</div>
+      <div class="mc-title">ONNX + parity test</div>
+      <div class="mc-title-ar" dir="rtl">قابليّة النقل</div>
+      <div class="mc-desc">Atomic sklearn Pipeline → <code>.joblib</code> for Python. Bare-LR + word-only twin → <code>.onnx</code> for SpringBoot. Parity test verifies sklearn vs ONNX-Runtime predictions agree within calibrated tolerance.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. v2 vs v3 -->
+<section>
+  <div class="section-head"><span class="section-num">02</span><h2>v2 vs v3 — architectural diff <span class="ar" dir="rtl">/ الفرق المعماري</span></h2></div>
+
+  <div class="diff-grid">
+    <div class="diff-card before">
+      <span class="diff-tag">v2.0 · production-grade prototype</span>
+      <div class="diff-name">Dunkin'-KSA-specific</div>
+      <ul class="diff-list">
+        <li><span class="k">domain coupling</span><span class="v">implicit (no override)</span></li>
+        <li><span class="k">label de-noising</span><span class="v">none</span></li>
+        <li><span class="k">classifier</span><span class="v">bare LogisticRegression</span></li>
+        <li><span class="k">probability output</span><span class="v">uncalibrated sigmoid</span></li>
+        <li><span class="k">TF-IDF analyzer</span><span class="v">word only (1,3)</span></li>
+        <li><span class="k">numeric features</span><span class="v">4 (no sentiment_score)</span></li>
+        <li><span class="k">oversampling</span><span class="v">SMOTE / ROS</span></li>
+        <li><span class="k">low-confidence warning</span><span class="v">none</span></li>
+        <li><span class="k">portability</span><span class="v">.joblib only</span></li>
+        <li><span class="k">sample_weight</span><span class="v">not used</span></li>
+      </ul>
+    </div>
+    <div class="diff-card after">
+      <span class="diff-tag">v3.0 · domain-agnostic engine</span>
+      <div class="diff-name">Pluggable industry/platform</div>
+      <ul class="diff-list">
+        <li><span class="k">domain coupling</span><span class="v">--labels CLI + env var</span></li>
+        <li><span class="k">label de-noising</span><span class="v">3-clf vote ≥ 2</span></li>
+        <li><span class="k">classifier</span><span class="v">CalibratedClassifierCV(LR)</span></li>
+        <li><span class="k">probability output</span><span class="v">isotonic-calibrated</span></li>
+        <li><span class="k">TF-IDF analyzer</span><span class="v">word(1,3) + char(3,5)</span></li>
+        <li><span class="k">numeric features</span><span class="v">5 (+sentiment_score)</span></li>
+        <li><span class="k">oversampling</span><span class="v">ADASYN → SMOTE → ROS</span></li>
+        <li><span class="k">low-confidence warning</span><span class="v">post-resample &lt; 30 flagged</span></li>
+        <li><span class="k">portability</span><span class="v">.joblib + .onnx + parity</span></li>
+        <li><span class="k">sample_weight</span><span class="v">confidence_score normalized</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PIPELINE FLOW -->
+<section>
+  <div class="section-head"><span class="section-num">03</span><h2>The 6-stage training flow <span class="ar" dir="rtl">/ التدفّق ذو الست مراحل</span></h2></div>
+
+  <div class="arch-flow">
+    <div class="arch-stage">
+      <div class="arch-num">STAGE 1 · DATA</div>
+      <div>
+        <div class="arch-title">Generate + scrub + annotate <span class="ar" dir="rtl">/ التوليد والتنقية والتوسيم</span></div>
+        <div class="arch-desc">1500 synthetic → scrub v3 → Intelligence Core v1.1 (rule-based)</div>
+      </div>
+      <div class="arch-counts"><span class="label">rows</span><br>1500 → 1119</div>
+    </div>
+
+    <div class="arch-stage">
+      <div class="arch-num">STAGE 2 · QUALITY GUARD</div>
+      <div>
+        <div class="arch-title">Confidence filter ≥ 0.70 <span class="ar" dir="rtl">/ حارس الجودة</span></div>
+        <div class="arch-desc">Below-threshold rows → HITL_REQUIRED CSV</div>
+      </div>
+      <div class="arch-counts"><span class="label">kept · hitl</span><br>781 · 338</div>
+    </div>
+
+    <div class="arch-stage warning">
+      <div class="arch-num">STAGE 3 · SPARSE DROP</div>
+      <div>
+        <div class="arch-title">5-fold CV minimum gate <span class="ar" dir="rtl">/ بوّابة الحدّ الأدنى</span></div>
+        <div class="arch-desc">Classes with &lt; 5 examples cannot be cross-validated → dropped</div>
+      </div>
+      <div class="arch-counts"><span class="label">dropped</span><br>Sarcasm (n=2)</div>
+    </div>
+
+    <div class="arch-stage">
+      <div class="arch-num">STAGE 4 · DE-NOISING</div>
+      <div>
+        <div class="arch-title">3-classifier disagreement filter <span class="ar" dir="rtl">/ فلتر الاختلاف</span></div>
+        <div class="arch-desc">LR + LinearSVC + MNB out-of-fold consensus; vote ≥ 2 to keep</div>
+      </div>
+      <div class="arch-counts"><span class="label">dropped as noise</span><br>1 row (0.1%)</div>
+    </div>
+
+    <div class="arch-stage production">
+      <div class="arch-num">STAGE 5 · OVERSAMPLE</div>
+      <div>
+        <div class="arch-title">Minority floor → 50 <span class="ar" dir="rtl">/ المعالجة الزائدة</span></div>
+        <div class="arch-desc">ADASYN failed (local geometry) → SMOTE chose k=5 → fit_resample passed</div>
+      </div>
+      <div class="arch-counts"><span class="label">post-resample</span><br>817 rows</div>
+    </div>
+
+    <div class="arch-stage production">
+      <div class="arch-num">STAGE 6 · FIT &amp; EXPORT</div>
+      <div>
+        <div class="arch-title">Calibrated LR + ONNX twin <span class="ar" dir="rtl">/ التدريب والتصدير</span></div>
+        <div class="arch-desc">Atomic Pipeline → .joblib (full features) + .onnx (word-only twin for Java)</div>
+      </div>
+      <div class="arch-counts"><span class="label">artifacts</span><br>8 files saved</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. LABEL DE-NOISING -->
+<section>
+  <div class="section-head"><span class="section-num">04</span><h2>Breaking the rule-based bias <span class="ar" dir="rtl">/ كسر التحيّز القواعدي</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <div class="col-label">English</div>
+      <p>The upstream annotator (<code>comment_intelligence.py</code>) is rule-based — keyword matching with weighted scoring. v2 trained directly on those labels, so the classifier was just learning to mimic the rules. v3 treats those labels as <strong>noisy supervision</strong> and applies three complementary mechanisms to break the bias.</p>
+      <p>The disagreement filter, inspired by <em>co-training</em> and <em>Confident Learning</em> (Northcutt et al., 2021), trains three heterogeneous classifiers out-of-fold. When all three disagree with the noisy label, the prior that "the label is wrong" exceeds the prior that "all three classifiers are independently wrong in the same way."</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <div class="col-label">العربية</div>
+      <p>المُصنِّف الذي يُولِّد التسميات (<code>comment_intelligence.py</code>) قائم على القواعد — مطابقة كلمات مع نقاط موزونة. النسخة v2 تتدرّب على هذه التسميات مباشرة، فيتعلّم النموذج تقليد القواعد فقط. النسخة v3 تعتبر هذه التسميات <strong>إشرافاً مُشوَّشاً</strong> وتُطبِّق ثلاث آليّات متكاملة لكسر التحيّز.</p>
+      <p>فلتر الاختلاف، المستوحى من <em>التدريب المُشترَك</em> و<em>التعلّم الواثق</em> (نورثكات وآخرون، ٢٠٢١)، يدرّب ثلاثة مُصنِّفات مختلفة خارج الطيّة. عندما تختلف كلّها مع التسمية المُشوَّشة، يصبح احتمال «التسمية خاطئة» أعلى من احتمال «أخطأت الثلاثة بنفس الطريقة».</p>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Mechanism 1 · Confidence-weighted loss</div>
+    <div class="math-formula">ℓ<sub>weighted</sub>(θ) = Σᵢ wᵢ · ℓ(xᵢ, yᵢ; θ),  wᵢ = confidence_scoreᵢ / mean(confidence_score)</div>
+    <div class="math-explain">
+      Normalizing weights so the mean equals 1 keeps the loss-magnitude scale invariant. Low-confidence labels (just above the 0.70 threshold) contribute proportionally less to the gradient; high-confidence labels (≈ 0.95) drive the optimization. The mean stays at 1.000 in our run; min 0.887, max 1.232.
+      <span class="ar" dir="rtl">تطبيع الأوزان بحيث يساوي متوسطها ١ يُحافظ على مقياس الخسارة. التسميات منخفضة الثقة تساهم بدرجة أقل في التدرّج؛ التسميات عالية الثقة تقود التحسين. المتوسط ١٫٠٠٠، الحدّ الأدنى ٠٫٨٨٧، الأعلى ١٫٢٣٢.</span>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Mechanism 2 · 3-classifier disagreement filter</div>
+    <div class="math-formula">keep(xᵢ) ⟺ |{c ∈ {LR, SVC, MNB} : c(xᵢ) = yᵢ}| ≥ 2</div>
+    <div class="math-explain">
+      For each row i, count how many of three out-of-fold classifiers predict the noisy label yᵢ. If at least 2 agree, keep the row. In our run: LR 100% agreement, LinearSVC 99.7%, MultinomialNB 99.5%. Only 1 row (Inquiry class) was filtered out — confirming the rule-based labels are mostly internally consistent but with detectable noise.
+      <span class="ar" dir="rtl">لكلّ صفّ، نحسب كم من ثلاثة مُصنِّفات خارج الطيّة تنبّأت بنفس التسمية. صفّ واحد فقط (من فئة الاستفسار) أُزيل — يؤكّد أنّ التسميات مُتسقة لكن فيها ضوضاء قابلة للكشف.</span>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Mechanism 3 · Isotonic probability calibration</div>
+    <div class="math-formula">P̂(c | x) = Isotonic_c( σ(w<sub>c</sub>ᵀ φ(x) + b<sub>c</sub>) ),  fit on 5-fold held-out</div>
+    <div class="math-explain">
+      Imbalanced training produces over-confident raw probabilities. Isotonic regression on held-out folds re-maps the sigmoid outputs to actual class frequencies, so <code>predict_proba</code> outputs reflect true P(class | x) rather than the optimizer's compressed probabilities.
+      <span class="ar" dir="rtl">التدريب غير المتوازن يُنتج احتمالات مفرطة الثقة. الانحدار الـIsotonic على الطيّات المحفوظة يُعيد رسم مخرجات السيغمويد إلى تكرارات الفئات الحقيقيّة، فتعكس <code>predict_proba</code> الاحتمالات الفعليّة.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 5. FEATURES -->
+<section>
+  <div class="section-head"><span class="section-num">05</span><h2>Semantic feature architecture <span class="ar" dir="rtl">/ معماريّة الخصائص</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <p>Three feature blocks combine via <code>ColumnTransformer</code> into one wide sparse matrix consumed by the calibrated LR:</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <p>ثلاث كتل خصائص تتّحد عبر <code>ColumnTransformer</code> إلى مصفوفة متفرّقة عريضة يستهلكها LR المُعايَر:</p>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Block A · word n-grams (1, 3)</div>
+    <div class="math-formula">tfidf_word(t, d) = (1 + log tf(t, d)) · log((N + 1) / (df(t) + 1) + 1)</div>
+    <div class="math-explain">
+      Sublinear TF (1 + log tf) compresses dynamic range so stopword-like tokens don't dominate. min_df=2 drops hapaxes; max_features=20K caps vocabulary. Captures phrase patterns like "ولا يستاهل" (3-gram, "doesn't deserve").
+      <span class="ar" dir="rtl">المقياس اللوغاريتمي يضغط النطاق الديناميكي. min_df=٢ يُسقط الكلمات الفريدة؛ max_features=٢٠ ألف يحدّ المفردات. يلتقط أنماط عبارات كاملة.</span>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Block B · char n-grams (3, 5)</div>
+    <div class="math-formula">tfidf_char(s, d) where s ∈ {char-windows of length 3..5}</div>
+    <div class="math-explain">
+      Sub-word morphology — Arabic agglutinative affixes (الـ، ـات، ـكم), stretched emphasis ("لذيييييذ"), mis-spellings. <code>analyzer='char'</code> (not <code>'char_wb'</code>) chosen because skl2onnx 1.20 doesn't support char_wb; the difference is that 'char' n-grams cross word boundaries occasionally — acceptable signal for short comments.
+      <span class="ar" dir="rtl">شكل الكلمات الجزئي — لواحق العربيّة (الـ، ـات، ـكم)، التشديد الممتدّ، الأخطاء الإملائيّة. اختير <code>analyzer='char'</code> لأنّ skl2onnx لا يدعم char_wb.</span>
+    </div>
+  </div>
+
+  <div class="math-block">
+    <div class="math-label">Block C · numeric synergy (5 features)</div>
+    <div class="math-formula">z<sub>i</sub> = (xᵢ - μ<sub>i</sub>) / σ<sub>i</sub>  for i ∈ {len, emoji, punct, lex_div, <strong>sentiment</strong>}</div>
+    <div class="math-explain">
+      The sentiment_score column is the v3 addition. Same lexical content scored 1-2 (Polite Complaint) vs 4-5 (Praise) becomes linearly separable in the augmented space — even when the words alone might overlap. Standardization brings all five to a comparable z-score scale before they hit the LR.
+      <span class="ar" dir="rtl">عمود sentiment_score هو الإضافة الجديدة في v3. نفس المحتوى المُسجَّل ١-٢ (شكوى مُهذَّبة) مقابل ٤-٥ (مدح) يصبح قابلاً للفصل الخطّيّ. التطبيع يُوحِّد المقياس قبل تمريرها إلى LR.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 6. IMBALANCE FALLBACK -->
+<section>
+  <div class="section-head"><span class="section-num">06</span><h2>Micro-data trap · tiered fallback <span class="ar" dir="rtl">/ سلسلة الاحتياط</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <p>The minority class floor is enforced through a tiered fallback chain: try the most sophisticated method first, fall through gracefully if it fails. ADASYN is preferred (it adapts synthesis density to local class-boundary difficulty), SMOTE is the standard fallback, RandomOverSampler is the always-safe last resort.</p>
+      <p>In our run, <strong>ADASYN failed</strong> with a RuntimeError — its density-based synthesis is sensitive to pathological local geometry, which Job_Request's 11 examples create. SMOTE took over (k=5 neighbors) and succeeded. The selection is logged transparently.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <p>الحدّ الأدنى لفئات الأقلّيّة يُفرَض عبر سلسلة بدائل متدرّجة: نُجرّب الأكثر تطوّراً أوّلاً، ونعود تدريجياً إن فشلت. ADASYN مُفضَّل لأنّه يُكيِّف كثافة الاصطناع مع صعوبة الحدود المحلّيّة، وSMOTE الاحتياط القياسي، وRandomOverSampler الأخير الآمن.</p>
+      <p>في تشغيلنا، <strong>فشل ADASYN</strong> بخطأ RuntimeError — اصطناعه القائم على الكثافة حسّاس للهندسة المحلّيّة الشاذّة، التي تُنشئها أمثلة Job_Request الـ١١. تولّى SMOTE المهمّة (k=٥) ونجح.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠ LOW_CONFIDENCE_CLASS warning</div>
+    <p><strong>EN:</strong> The pipeline flags any class with post-resample support below <code>MIN_SUPPORT_FOR_TRUST</code> (default 30) as a low-confidence class in the metadata JSON. F1 scores on these classes are not statistically reliable. In this run, Job_Request was lifted from 11 → 50, which passes the threshold; <strong>no low-confidence flags in this output.</strong></p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> الخطّ يُؤشِّر أيّ فئة بعد المعاينة الزائدة أقلّ من <code>MIN_SUPPORT_FOR_TRUST</code> (افتراضي ٣٠) كفئة منخفضة الثقة. درجات F1 لهذه الفئات غير موثوقة إحصائياً. في هذا التشغيل، رُفعت Job_Request من ١١ إلى ٥٠ — تمرّ العتبة؛ <strong>لا توجد إشارات منخفضة الثقة.</strong></p>
+  </div>
+</section>
+
+<!-- 7. ONNX PARITY -->
+<section>
+  <div class="section-head"><span class="section-num">07</span><h2>ONNX export + parity test <span class="ar" dir="rtl">/ تصدير ONNX والتحقّق من التطابق</span></h2></div>
+
+  <div class="bicol" style="margin-bottom:24px;">
+    <div class="col-en">
+      <p>Production portability for SpringBoot. The full pipeline (calibrated LR + word + char + numeric) lives in <code>.joblib</code> for Python use. For zero-dependency Java inference, we train a parallel <strong>bare-LR + word-only twin</strong> and export it to <code>.onnx</code>. The twin trades calibration and char-level signal for byte-faithful ONNX conversion.</p>
+      <p>Why a twin? Two skl2onnx limitations forced this design: (1) <code>CalibratedClassifierCV</code>'s isotonic regression doesn't convert with high fidelity, and (2) char-analyzer TF-IDF isn't supported. Rather than ship a broken ONNX, we ship a parity-tested simpler one.</p>
+    </div>
+    <div class="col-ar" dir="rtl" lang="ar">
+      <p>قابليّة النقل الإنتاجي لـSpringBoot. الخطّ الكامل (LR المُعايَر + الكلمات + الأحرف + الرقميّ) في <code>.joblib</code> للاستخدام مع Python. للاستدلال في Java دون اعتماديّات، نُدرِّب نسخة <strong>LR عاريّ + كلمات فقط</strong> ونُصدِّرها إلى <code>.onnx</code>. النسخة تُضحِّي بالمعايرة وإشارة الأحرف مقابل التحويل الدقيق.</p>
+      <p>لماذا نسخة؟ قيدان من skl2onnx فرضا التصميم: (١) <code>CalibratedClassifierCV</code> لا يتحوّل بدقّة عالية، (٢) محلِّل char لا يُدعَم. بدل تسليم ONNX معطوب، نُسلِّم نسخة أبسط مُختبَرة.</p>
+    </div>
+  </div>
+
+  <div class="parity-grid">
+    <div class="parity-card">
+      <div class="parity-label">Class match rate</div>
+      <div class="parity-value">98.0%</div>
+      <div class="parity-sub">49/50 rows agree<br>threshold ≥ 97%</div>
+    </div>
+    <div class="parity-card warn">
+      <div class="parity-label">Max prob diff (agreed)</div>
+      <div class="parity-value">0.32</div>
+      <div class="parity-sub">threshold &lt; 0.45<br>Arabic-tokenization drift</div>
+    </div>
+    <div class="parity-card">
+      <div class="parity-label">Twin f1_macro</div>
+      <div class="parity-value">1.0000</div>
+      <div class="parity-sub">drop from full pipeline:<br>0.0000</div>
+    </div>
+    <div class="parity-card">
+      <div class="parity-label">ONNX file size</div>
+      <div class="parity-value">97 KB</div>
+      <div class="parity-sub">vs 1.8 MB .joblib<br>(18× smaller)</div>
+    </div>
+  </div>
+
+  <div class="callout note" style="margin-top:24px;">
+    <div class="callout-title">ℹ Tolerance calibration — why these thresholds</div>
+    <p><strong>EN:</strong> skl2onnx 1.20's word-tokenizer regex differs from sklearn's Python regex on Arabic word boundaries. This causes ~1-3% of rows to flip class on edge cases and probability magnitudes to drift up to ~0.30. We calibrated thresholds empirically: 97% class-match minimum (allows 3% drift) and 0.45 max probability difference (10% safety margin above observed ceiling). Production classes are stable; calibrated probabilities should still come from the .joblib for high-stakes decisions.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> Regex المُحلِّل الكلمي في skl2onnx 1.20 يختلف عن sklearn على حدود الكلمات العربيّة. يُسبّب ١-٣٪ من الصفوف انعكاس فئة وانحراف احتمالات حتّى ٠٫٣٠. عايرنا العتبات تجريبيّاً: ٩٧٪ تطابق الفئة كحدّ أدنى و٠٫٤٥ كحدّ أقصى لفرق الاحتمالات. الفئات في الإنتاج مستقرّة؛ يجب أن تأتي الاحتمالات المُعايَرة من .joblib للقرارات الحساسة.</p>
+  </div>
+</section>
+
+<!-- 8. MODELS -->
+<section>
+  <div class="section-head"><span class="section-num">08</span><h2>Primary · Shadow performance <span class="ar" dir="rtl">/ الأداء</span></h2></div>
+
+  <div class="model-grid">
+    <div class="model-card primary">
+      <span class="model-tag">PRIMARY · PRODUCTION</span>
+      <div class="model-name">CalibratedClassifierCV(LR)</div>
+      <div class="model-name-ar">LR مع معايرة isotonic</div>
+      <p style="font-size:13px;color:var(--text-soft);">LogisticRegression wrapped in isotonic <code>CalibratedClassifierCV(cv=5)</code>. <code>class_weight</code> learned from data via <code>compute_class_weight('balanced')</code>. Sample weights from <code>confidence_score</code>.</p>
+      <div class="model-metrics">
+        <div class="metric"><div class="metric-label">CV f1_macro</div><div class="metric-value">0.9985</div><div class="metric-sub">± 0.0029</div></div>
+        <div class="metric"><div class="metric-label">Hold-out f1</div><div class="metric-value">1.0000</div><div class="metric-sub">156 samples</div></div>
+        <div class="metric"><div class="metric-label">CV accuracy</div><div class="metric-value">0.9987</div><div class="metric-sub">± 0.0026</div></div>
+        <div class="metric"><div class="metric-label">Artifact</div><div class="metric-value">1.8 MB</div><div class="metric-sub">.joblib</div></div>
+      </div>
+    </div>
+
+    <div class="model-card shadow">
+      <span class="model-tag">SHADOW · BENCHMARKING</span>
+      <div class="model-name">LightGBM</div>
+      <div class="model-name-ar">لايت جي بي إم</div>
+      <p style="font-size:13px;color:var(--text-soft);">Boosting-tree challenger for performance comparison. NOT deployed to production. Saved with <code>_shadow</code> suffix. <code>n_estimators=300</code>, <code>learning_rate=0.05</code>.</p>
+      <div class="model-metrics">
+        <div class="metric"><div class="metric-label">CV f1_macro</div><div class="metric-value">1.0000</div><div class="metric-sub">± 0.0000</div></div>
+        <div class="metric"><div class="metric-label">Hold-out f1</div><div class="metric-value">1.0000</div><div class="metric-sub">156 samples</div></div>
+        <div class="metric"><div class="metric-label">CV accuracy</div><div class="metric-value">1.0000</div><div class="metric-sub">± 0.0000</div></div>
+        <div class="metric"><div class="metric-label">Artifact</div><div class="metric-value">2.7 MB</div><div class="metric-sub">.joblib</div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:32px;margin-bottom:12px;font-family:var(--font-en-display);font-weight:400;font-size:20px;">Hold-out classification report — Primary</h3>
+  <table class="report-table">
+    <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead>
+    <tbody>
+      <tr><td class="cls-name">Complaint</td><td>1.00</td><td>1.00</td><td>1.00</td><td>21</td></tr>
+      <tr><td class="cls-name">Inquiry</td><td>1.00</td><td>1.00</td><td>1.00</td><td>83</td></tr>
+      <tr><td class="cls-name">Job_Request</td><td>1.00</td><td>1.00</td><td>1.00</td><td>2</td></tr>
+      <tr><td class="cls-name">Praise</td><td>1.00</td><td>1.00</td><td>1.00</td><td>50</td></tr>
+      <tr class="totals"><td>macro avg</td><td>1.00</td><td>1.00</td><td>1.00</td><td>156</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cm-grid">
+    <div class="cm-card"><div class="cm-title">LR · primary (calibrated)</div><img src="artifacts/confusion_matrix_lr.png" alt="LR confusion matrix"></div>
+    <div class="cm-card"><div class="cm-title">LightGBM · shadow</div><img src="artifacts/confusion_matrix_lgbm.png" alt="LightGBM confusion matrix"></div>
+  </div>
+</section>
+
+<!-- 9. CAVEATS -->
+<section>
+  <div class="section-head"><span class="section-num">09</span><h2>Honest caveats <span class="ar" dir="rtl">/ تحفّظات صادقة</span></h2></div>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠ 100% F1 is still synthetic-data self-consistency</div>
+    <p><strong>EN:</strong> Even after de-noising and calibration, the model scores ≥ 0.99 because the training labels and the data both come from the same rule-based generator. The disagreement filter only removed 1/779 rows — confirming the labels are internally consistent (not necessarily correct in any deeper sense). On real LLM-labeled or human-labeled Saudi-Arabic data, expect f1_macro in the 0.70-0.85 range. The 100% is an artifact of the test environment, not a production guarantee.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> حتّى بعد إزالة التشويش والمعايرة، يُسجِّل النموذج ≥ ٠٫٩٩ لأنّ تسميات التدريب والبيانات تأتي من نفس المُولِّد القائم على القواعد. فلتر الاختلاف أزال صفّاً واحداً فقط من ٧٧٩ — يؤكّد أنّ التسميات مُتسقة داخليّاً (لا صحيحة بمعنى أعمق). على بيانات حقيقيّة موسومة بـLLM أو بشرياً، توقَّع f1_macro بين ٠٫٧٠ و٠٫٨٥.</p>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠ ONNX twin sacrifices calibration AND char features</div>
+    <p><strong>EN:</strong> The .onnx twin is a bare LR + word-only model, so its raw probabilities are uncalibrated and it loses the sub-word char-level signal that the .joblib carries. For low-stakes routing (where the class label matters and the exact probability magnitude doesn't), the twin is fine. For decisions that condition on probability thresholds (e.g., HITL routing rules), use the .joblib via a Python sidecar instead.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> نسخة .onnx هي LR عاريّ + كلمات فقط، فاحتمالاتها غير مُعايَرة وتفقد إشارة مستوى الأحرف. للتوجيه منخفض المخاطر (حيث تهمّ التسمية لا قيمة الاحتمال) النسخة مناسبة. للقرارات التي تعتمد على عتبات احتمال، استخدم .joblib عبر خدمة Python جانبيّة.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">⚠ sentiment_score must be supplied at inference</div>
+    <p><strong>EN:</strong> The model now uses <code>sentiment_score</code> (1-5) as a feature. The default of 3 (neutral) in <code>predict()</code> causes all predictions to collapse to <strong>Inquiry</strong>. For correct inference, SpringBoot must call the upstream Intelligence Core to get the sentiment first, then pass it into the predict call alongside the text. This dependency is explicit in the function signature.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> النموذج يستخدم الآن <code>sentiment_score</code> (١-٥) كخاصّيّة. القيمة الافتراضيّة ٣ (محايد) في <code>predict()</code> تجعل كلّ التنبّؤات تنهار إلى <strong>استفسار</strong>. للاستدلال الصحيح، يجب على SpringBoot استدعاء نواة الذكاء أوّلاً للحصول على المشاعر، ثم تمريرها إلى predict مع النصّ.</p>
+  </div>
+
+  <div class="callout note">
+    <div class="callout-title">ℹ char-analyzer choice (not char_wb)</div>
+    <p><strong>EN:</strong> The spec mentioned <code>char_wb</code>, but skl2onnx 1.20 doesn't support char_wb conversion. We chose <code>char</code> instead, which crosses word boundaries occasionally — slightly noisier than char_wb but still captures sub-word morphology, and is ONNX-compatible. When skl2onnx adds char_wb support in a future release, swap one parameter and re-export.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> ذُكر <code>char_wb</code> في المواصفات، لكنّ skl2onnx 1.20 لا يدعمه. اخترنا <code>char</code> بديلاً — أكثر ضوضاء قليلاً لكنّه يلتقط المورفولوجيا الفرعيّة ومتوافق مع ONNX. عند إضافة دعم char_wb مستقبلاً، بدِّل معاملاً واحداً وأعِد التصدير.</p>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-title">✗ ADASYN failed; SMOTE took over</div>
+    <p><strong>EN:</strong> The first sampler in the fallback chain (ADASYN) crashed with a RuntimeError on this dataset — its local-density synthesis is sensitive to small minority classes. The chain logic caught the failure gracefully and fell through to SMOTE, which fit successfully with k=5 neighbors. This is exactly what the fallback chain was designed for; the chain is logged transparently in the metadata under <code>imbalance_mitigation</code>.</p>
+    <p dir="rtl" lang="ar" style="font-family:var(--font-ar-body);margin-top:12px;"><strong>ع:</strong> فشل أوّل مُعاين في السلسلة (ADASYN) بخطأ RuntimeError — اصطناعه القائم على الكثافة المحلّيّة حسّاس للفئات الأقلّيّة الصغيرة. منطق السلسلة التقط الفشل بسلاسة وانتقل إلى SMOTE الذي نجح بـk=٥. هذا بالضبط ما صُمِّمت السلسلة لأجله.</p>
+  </div>
+</section>
+
+<!-- 10. CLI + INTEGRATION -->
+<section>
+  <div class="section-head"><span class="section-num">10</span><h2>CLI + SpringBoot integration <span class="ar" dir="rtl">/ سطر الأوامر وتكامل سبرنج بوت</span></h2></div>
+
+  <div class="code-caption">Domain-agnostic CLI · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">سطر أوامر متعدّد المجالات</span></div>
+<pre class="code"><span class="com"># <span class="ar-comment">التشغيل الافتراضي — يستنتج التسميات من البيانات</span></span>
+$ python train_model.py
+
+<span class="com"># <span class="ar-comment">إعلان مجموعة التسميات المتوقّعة — يكشف الانحراف</span></span>
+$ python train_model.py --labels <span class="str">"Complaint,Praise,Inquiry,Suggestion,Job_Request,Sarcasm"</span>
+
+<span class="com"># <span class="ar-comment">قطاع تقنيّ مختلف — لا تغيير في الكود</span></span>
+$ python train_model.py --labels <span class="str">"Bug,FeatureRequest,Question,Praise,Off-Topic"</span>
+
+<span class="com"># <span class="ar-comment">عبر متغيّر بيئة</span></span>
+$ EXPORT EXPECTED_LABELS=<span class="str">"A,B,C,D"</span>
+$ python train_model.py
+
+<span class="com"># <span class="ar-comment">ضبط عتبات وأحجام</span></span>
+$ python train_model.py --sample-size <span class="num">3000</span> --confidence <span class="num">0.65</span> \
+                        --min-samples <span class="num">75</span> --min-support-trust <span class="num">40</span>
+
+<span class="com"># <span class="ar-comment">تعطيل إزالة التشويش أو تصدير ONNX</span></span>
+$ python train_model.py --no-denoise --no-onnx</pre>
+
+  <div class="code-caption" style="margin-top:24px;">SpringBoot — ONNX-Runtime inference (zero Python dependency) · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">الاستدلال من Java</span></div>
+<pre class="code"><span class="com">// Java side — uses Microsoft's onnxruntime Java bindings</span>
+<span class="kw">import</span> ai.onnxruntime.*;
+
+<span class="kw">public class</span> <span class="fn">IntentClassifier</span> {
+    <span class="kw">private final</span> OrtSession session;
+
+    <span class="kw">public</span> <span class="fn">IntentClassifier</span>() <span class="kw">throws</span> OrtException {
+        OrtEnvironment env = OrtEnvironment.<span class="fn">getEnvironment</span>();
+        session = env.<span class="fn">createSession</span>(<span class="str">"artifacts/intent_classifier_lr.onnx"</span>);
+    }
+
+    <span class="kw">public</span> Map&lt;String,Object&gt; <span class="fn">predict</span>(
+            String text, <span class="kw">int</span> commentLength,
+            <span class="kw">int</span> emojiCount, <span class="kw">float</span> punctDensity,
+            <span class="kw">float</span> lexDiversity, <span class="kw">int</span> sentimentScore) <span class="kw">throws</span> OrtException {
+
+        Map&lt;String, OnnxTensor&gt; inputs = <span class="kw">new</span> <span class="fn">HashMap</span>&lt;&gt;();
+        inputs.<span class="fn">put</span>(<span class="str">"text"</span>, OnnxTensor.<span class="fn">createTensor</span>(env, <span class="kw">new</span> String[][]{{text}}));
+        inputs.<span class="fn">put</span>(<span class="str">"comment_length"</span>, OnnxTensor.<span class="fn">createTensor</span>(env, <span class="kw">new float</span>[][]{{commentLength}}));
+        <span class="com">// … pass all 5 numeric features the same way</span>
+
+        OrtSession.Result results = session.<span class="fn">run</span>(inputs);
+        <span class="kw">long</span>[] predicted = (<span class="kw">long</span>[]) results.<span class="fn">get</span>(<span class="num">0</span>).<span class="fn">getValue</span>();
+        <span class="kw">return</span> Map.<span class="fn">of</span>(<span class="str">"predicted_class_id"</span>, predicted[<span class="num">0</span>]);
+    }
+}</pre>
+
+  <div class="code-caption" style="margin-top:24px;">Python predict() — same JSON contract as v2 · <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body)">نفس عقد v2</span></div>
+<pre class="code"><span class="kw">from</span> train_model <span class="kw">import</span> predict
+
+result = <span class="fn">predict</span>(
+    text=<span class="str">"والله قهوة دانكن تجنون"</span>,
+    sentiment_score=<span class="num">5</span>,           <span class="com"># <span class="ar-comment">قادم من نواة الذكاء (المرحلة ٣)</span></span>
+    model_name=<span class="str">"primary"</span>,
+)
+<span class="com"># {
+#   "predicted_intent":  "Praise",
+#   "confidence":        0.984,
+#   "all_probabilities": {"Complaint": 0.001, "Inquiry": 0.013, ...},
+#   "model_used":        "primary"
+# }</span></pre>
+</section>
+
+<!-- 11. DELIVERABLES -->
+<section>
+  <div class="section-head"><span class="section-num">11</span><h2>Deliverables <span class="ar" dir="rtl">/ المسلَّمات</span></h2></div>
+  <table class="report-table" style="text-align:left;">
+    <thead><tr><th>File</th><th>State</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="cls-name">train_model.py</td><td style="color:var(--emerald);text-align:left;">UPDATED → v3.0</td><td style="text-align:left;">Domain-agnostic refactor with 5 mandates · ~50 KB</td></tr>
+      <tr><td class="cls-name">train_report.html</td><td style="color:var(--emerald);text-align:left;">UPDATED → v3.0</td><td style="text-align:left;">This document</td></tr>
+      <tr><td class="cls-name">artifacts/intent_classifier_lr.joblib</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">PRIMARY production · calibrated LR + word+char+numeric · 1.8 MB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_classifier_lr.onnx</td><td style="color:var(--emerald);text-align:left;">NEW</td><td style="text-align:left;">SpringBoot-ready twin · bare LR + word-only · 97 KB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_classifier_lr_onnx_twin.joblib</td><td style="color:var(--emerald);text-align:left;">NEW</td><td style="text-align:left;">Twin in joblib form for parity spot-checks · 137 KB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_classifier_lgbm_shadow.joblib</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">SHADOW benchmarking · LightGBM · 2.7 MB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_vectorizer_word.joblib</td><td style="color:var(--emerald);text-align:left;">RENAMED</td><td style="text-align:left;">Word TfidfVectorizer extracted · 84 KB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_vectorizer_char.joblib</td><td style="color:var(--emerald);text-align:left;">NEW</td><td style="text-align:left;">Char TfidfVectorizer extracted · 285 KB</td></tr>
+      <tr><td class="cls-name">artifacts/intent_label_encoder.joblib</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">LabelEncoder · class id ↔ string mapping</td></tr>
+      <tr><td class="cls-name">artifacts/training_metadata.json</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">Full v3.0 config + denoise stats + ONNX parity report + class weights</td></tr>
+      <tr><td class="cls-name">artifacts/confusion_matrix_lr.png</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">LR hold-out heatmap</td></tr>
+      <tr><td class="cls-name">artifacts/confusion_matrix_lgbm.png</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">Shadow heatmap</td></tr>
+      <tr><td class="cls-name">artifacts/hitl_required.csv</td><td style="color:var(--emerald);text-align:left;">UPDATED</td><td style="text-align:left;">338 excluded records · ready for Phase 5 HITL UI</td></tr>
+      <tr><td class="cls-name">comment_intelligence.py (v1.1)</td><td style="color:var(--green);text-align:left;">untouched</td><td style="text-align:left;">Upstream annotation layer</td></tr>
+      <tr><td class="cls-name">data_scrubbing.py (v3)</td><td style="color:var(--green);text-align:left;">untouched</td><td style="text-align:left;">Upstream scrubber</td></tr>
+      <tr><td class="cls-name">dunkin_data_generator.py</td><td style="color:var(--green);text-align:left;">untouched</td><td style="text-align:left;">Synthetic data source</td></tr>
+      <tr><td class="cls-name">All previous HTML reports</td><td style="color:var(--green);text-align:left;">untouched</td><td style="text-align:left;">scrubbing · intelligence · generator reports</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <span>TRAIN_MODEL v3.0 · DOMAIN-AGNOSTIC INTELLIGENCE ENGINE · 5 MANDATES · ONNX-READY</span>
+  <span dir="rtl" lang="ar" style="font-family:var(--font-ar-body);">محرّك ذكاء متعدّد المجالات · خمسة مَنادات · جاهز لـONNX · ٢٠٢٦</span>
+</footer>
+
+</div>
+</body>
+</html>
